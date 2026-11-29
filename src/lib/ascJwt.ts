@@ -126,3 +126,33 @@ export function signAscJwt(material: AscKeyMaterial, nowMs: number = Date.now())
   });
   return `${signingInput}.${b64url(signature)}`;
 }
+
+export type AscEnvRead =
+  | { ok: true; material: AscKeyMaterial }
+  | { ok: false; reason: "missing"; missing: string[] }
+  | { ok: false; reason: "invalid" };
+
+// Vercel sometimes stores a pasted PEM with wrapping quotes, or with the two
+// characters \n where the file had a newline. parseAscKey already normalises
+// the PEM; this only unwraps one pair of quotes around the whole value.
+function stripWrappingQuotes(raw: string): string {
+  const t = raw.trim();
+  if (t.length >= 2 && ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")))) {
+    return t.slice(1, -1);
+  }
+  return t;
+}
+
+/** Issuer id, key id and .p8 from the environment. Nothing is read from disk or the vault. */
+export function readAscEnv(env: Record<string, string | undefined> = process.env): AscEnvRead {
+  const issuerId = stripWrappingQuotes(env.ASC_ISSUER_ID ?? "");
+  const keyId = stripWrappingQuotes(env.ASC_KEY_ID ?? "");
+  const p8 = stripWrappingQuotes(env.ASC_PRIVATE_KEY ?? "");
+  const missing = [!issuerId ? "ASC_ISSUER_ID" : "", !keyId ? "ASC_KEY_ID" : "", !p8 ? "ASC_PRIVATE_KEY" : ""].filter(
+    (k) => k !== "",
+  );
+  if (missing.length > 0) return { ok: false, reason: "missing", missing };
+  const material = parseAscKey(JSON.stringify({ kind: ASC_KIND, issuerId, keyId, p8 }));
+  if (!material) return { ok: false, reason: "invalid" };
+  return { ok: true, material };
+}

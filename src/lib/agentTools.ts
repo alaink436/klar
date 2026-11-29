@@ -1,7 +1,10 @@
-// SERVER ONLY. The two tools of the agent gateway (/api/agent/mcp): search the Brain-Index
-// and hand a task to Claude. Provider keys come from the vault and never leave this file.
+// SERVER ONLY. Tools of the agent gateway (/api/agent/mcp): search the Brain-Index,
+// hand a task to Claude, and the read-only App Store Connect tools. Provider keys
+// for the brain come from the vault and never leave this file. App Store Connect
+// reads ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY.
 import { randomBytes } from "crypto";
 import type { AgentTool } from "./agentMcp";
+import { ASC_TOOLS } from "./asc";
 import { rateLimit } from "./apiGuards";
 import { getForProxy, listSecrets } from "./vault";
 
@@ -157,7 +160,8 @@ export const AGENT_TOOLS: AgentTool<AgentCtx>[] = [
     required: ["task"],
     run: async (ctx, args) => startClaude(ctx, text(args, "task", TASK_MAX), optionalProject(args)),
   },
+  ...ASC_TOOLS,
 ];
 
 export const AGENT_INSTRUCTIONS =
-  "Gateway to Alain's AI-Brain. brain_search reads the knowledge base; start_claude hands a task to Claude Code, which works on it in its own environment with its own rules. You cannot approve anything on Alain's behalf: builds, deploys, merges and posts wait for him.";
+  "Gateway to Alain's AI-Brain and, read-only, to App Store Connect. brain_search reads the knowledge base. asc_list_apps, asc_list_builds, asc_testflight, asc_app_versions, asc_reviews and asc_project_map read Apple's account. Which apps exist is whatever App Store Connect returns (bundle id, app id, name); a name in the repo is not an identity. asc_project_map joins those apps to local projects by bundle id and flags mismatches. It never guesses. start_claude hands a task to Claude Code, which works in its own environment. You cannot approve anything on Alain's behalf: builds, deploys, merges and posts wait for him. None of these tools change App Store Connect.";
