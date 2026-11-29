@@ -8,7 +8,7 @@ vi.mock("./vault", () => ({
   getForProxy: async () => ({ baseUrl, authHeader: "Authorization", authScheme: "Bearer ", authIn: "header", key: "tok" }),
 }));
 
-const { AGENT_TOOLS, FIRE_URL, literal, taskText } = await import("./agentTools");
+const { AGENT_TOOLS, FIRE_URL, learningDocument, literal, taskText } = await import("./agentTools");
 const tool = (name: string) => AGENT_TOOLS.find((t) => t.name === name)!;
 const fetchMock = vi.fn();
 
@@ -80,6 +80,118 @@ describe("start_claude", () => {
   it("reports the routine's status without its body", async () => {
     fetchMock.mockResolvedValue(new Response("secret detail", { status: 401 }));
     await expect(tool("start_claude").run({ tokenId: "t-e" }, { task: "x" })).rejects.toThrow("the routine answered 401.");
+  });
+});
+
+const SAMPLE = {
+  title: "eas update never arrives",
+  symptom: "eas update says published, some devices never get it",
+  cause: "runtimeVersion does not match the store build",
+  fix: "Set runtimeVersion to the store version, then publish again",
+  files: "app.json, eas update",
+  projects: "Learnbound",
+  tags: "`eas`, `updates`",
+  category: "tooling",
+  suggests_reflex: true,
+};
+const DAY = new Date("2026-11-29T15:00:00Z");
+
+describe("brain_propose_learning", () => {
+  const savedWrite = process.env.BRAIN_GITHUB_WRITE_TOKEN;
+  const savedRead = process.env.BRAIN_GITHUB_TOKEN;
+
+  beforeEach(() => {
+    process.env.BRAIN_GITHUB_WRITE_TOKEN = "write-token";
+    process.env.BRAIN_GITHUB_TOKEN = "read-token-must-not-be-sent";
+  });
+  afterEach(() => {
+    process.env.BRAIN_GITHUB_WRITE_TOKEN = savedWrite;
+    process.env.BRAIN_GITHUB_TOKEN = savedRead;
+  });
+
+  it("writes one inbox file on its own branch and returns the pull request", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.endsWith("/git/ref/heads/master")) return new Response(JSON.stringify({ object: { sha: "a".repeat(40) } }));
+      if (u.endsWith("/git/refs")) return new Response("{}", { status: 201 });
+      if (u.includes("/contents/")) return new Response("{}", { status: 201 });
+      if (u.endsWith("/pulls")) return new Response(JSON.stringify({ html_url: "https://github.com/alaink436/AI-Brain/pull/12" }), { status: 201 });
+      return new Response("no", { status: 500 });
+    });
+    const out = (await tool("brain_propose_learning").run({ tokenId: "t-learn" }, SAMPLE)) as { pr_url: string; path: string; branch: string };
+    expect(out.pr_url).toBe("https://github.com/alaink436/AI-Brain/pull/12");
+    expect(out.path).toMatch(/^Learnings\/inbox\/\d{4}-\d{2}-\d{2}-eas-update-never-arrives\.md$/);
+    expect(out.branch).toBe(out.path.slice("Learnings/".length, -".md".length));
+    expect(out.branch).not.toBe("master");
+    const calls = fetchMock.mock.calls.map((c) => [String(c[0]), c[1].method, c[1].body ? JSON.parse(c[1].body) : null, c[1].headers.Authorization]);
+    expect(calls.map((c) => c[0])).toEqual([
+      "https://api.github.com/repos/alaink436/AI-Brain/git/ref/heads/master",
+      "https://api.github.com/repos/alaink436/AI-Brain/git/refs",
+      `https://api.github.com/repos/alaink436/AI-Brain/contents/${out.path}`,
+      "https://api.github.com/repos/alaink436/AI-Brain/pulls",
+    ]);
+    expect(calls.every((c) => c[3] === "Bearer write-token")).toBe(true);
+    expect(JSON.stringify(calls)).not.toContain("read-token-must-not-be-sent");
+    expect(calls[1][2].ref).toBe(`refs/heads/${out.branch}`);
+    expect(calls[2][2].branch).toBe(out.branch);
+    expect(calls[2][2].branch).not.toBe("master");
+    expect(calls[3][2]).toMatchObject({ head: out.branch, base: "master" });
+    const markdown = Buffer.from(calls[2][2].content, "base64").toString("utf8");
+    expect(markdown).toContain("] eas update never arrives");
+    expect(markdown).toContain("**Symptom:** eas update says published");
+    expect(markdown).toContain("**Ursache:**");
+    expect(markdown).toContain("**Fix:**");
+    expect(markdown).toContain("**Datei:** app.json, eas update");
+    expect(markdown).toContain("**Kategorie:** tooling");
+    expect(markdown).toContain("Reflexe/ wird von diesem Vorschlag nicht");
+    expect(calls[2][0]).not.toContain("Reflexe");
+  });
+
+  it("picks another inbox branch when the first name is taken, still not master", async () => {
+    let refs = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.endsWith("/git/ref/heads/master")) return new Response(JSON.stringify({ object: { sha: "b".repeat(40) } }));
+      if (u.endsWith("/git/refs")) return new Response("{}", { status: ++refs === 1 ? 422 : 201 });
+      if (u.includes("/contents/")) return new Response("{}", { status: 201 });
+      if (u.endsWith("/pulls")) return new Response(JSON.stringify({ html_url: "https://github.com/alaink436/AI-Brain/pull/13" }), { status: 201 });
+      return new Response("no", { status: 500 });
+    });
+    const out = (await tool("brain_propose_learning").run({ tokenId: "t-retry" }, SAMPLE)) as { branch: string; path: string };
+    expect(out.branch).toMatch(/^inbox\/\d{4}-\d{2}-\d{2}-eas-update-never-arrives-[0-9a-f]{4}$/);
+    expect(out.path).toMatch(/^Learnings\/inbox\/\d{4}-\d{2}-\d{2}-eas-update-never-arrives\.md$/);
+    expect(out.branch).not.toBe("master");
+  });
+
+  it("is not configured when the write token is missing, and does not call GitHub", async () => {
+    delete process.env.BRAIN_GITHUB_WRITE_TOKEN;
+    await expect(tool("brain_propose_learning").run({ tokenId: "t-none" }, SAMPLE)).rejects.toThrow(/not configured/);
+    await expect(tool("brain_propose_learning").run({ tokenId: "t-none" }, SAMPLE)).rejects.toThrow(/BRAIN_GITHUB_WRITE_TOKEN/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("stops one token after ten learnings in an hour", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.endsWith("/git/ref/heads/master")) return new Response(JSON.stringify({ object: { sha: "c".repeat(40) } }));
+      if (u.endsWith("/git/refs")) return new Response("{}", { status: 201 });
+      if (u.includes("/contents/")) return new Response("{}", { status: 201 });
+      return new Response(JSON.stringify({ html_url: "https://github.com/alaink436/AI-Brain/pull/14" }), { status: 201 });
+    });
+    for (let i = 0; i < 10; i++) await tool("brain_propose_learning").run({ tokenId: "t-cap" }, { ...SAMPLE, title: `lesson ${i} about updates` });
+    await expect(tool("brain_propose_learning").run({ tokenId: "t-cap" }, SAMPLE)).rejects.toThrow("At most 10 learnings per hour");
+    expect(fetchMock).toHaveBeenCalledTimes(40);
+  });
+
+  it("refuses a bad category and keeps the file under the inbox", async () => {
+    const doc = learningDocument(
+      { title: "eas update never arrives", symptom: "s", cause: "c", fix: "f", files: "app.json" },
+      DAY,
+    );
+    expect(doc.path).toBe("Learnings/inbox/2026-11-29-eas-update-never-arrives.md");
+    expect(doc.branch.startsWith("inbox/")).toBe(true);
+    await expect(tool("brain_propose_learning").run({ tokenId: "t-bad" }, { ...SAMPLE, category: "Reflexe" })).rejects.toThrow('"category" must be');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

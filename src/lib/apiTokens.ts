@@ -18,7 +18,9 @@ const KEY = () => process.env.KLAR_INBOX_SERVICE_KEY ?? "";
 // bleiben brain:read vorbehalten.
 // "claude:start" darf ueber den Agent-Gateway (/api/agent/mcp) eine Claude-Session
 // anstossen; die Suche dort laeuft ueber brain:read.
-export type Scope = "brain:read" | "learnings:read" | "vault:use" | "claude:start";
+// "learnings:write" darf dort einen Eintrag als Pull Request in den
+// AI-Brain-Posteingang legen (Learnings/inbox/), nie nach master und nie nach Reflexe/.
+export type Scope = "brain:read" | "learnings:read" | "learnings:write" | "vault:use" | "claude:start";
 
 export interface ApiTokenRow {
   id: string;
@@ -100,6 +102,32 @@ export async function listTokens(): Promise<ApiTokenRow[]> {
     return Array.isArray(j) ? (j as ApiTokenRow[]) : [];
   } catch {
     return [];
+  }
+}
+
+// Add scopes to a live token. The raw secret stays the same, so a connector
+// does not need a new key. A revoked token is left alone.
+export async function grantScopes(id: string, add: Scope[]): Promise<boolean> {
+  if (!KEY() || !id || add.length === 0) return false;
+  try {
+    const res = await fetch(
+      `${URL_BASE}/rest/v1/api_tokens?id=eq.${encodeURIComponent(id)}&select=scopes,revoked_at&limit=1`,
+      { headers: headers(), cache: "no-store" },
+    );
+    if (!res.ok) return false;
+    const rows = (await res.json()) as { scopes: string[] | null; revoked_at: string | null }[];
+    const row = Array.isArray(rows) ? rows[0] : undefined;
+    if (!row || row.revoked_at) return false;
+    const scopes = [...new Set([...(row.scopes ?? []), ...add])];
+    const patch = await fetch(`${URL_BASE}/rest/v1/api_tokens?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: headers({ Prefer: "return=minimal" }),
+      body: JSON.stringify({ scopes }),
+      cache: "no-store",
+    });
+    return patch.ok;
+  } catch {
+    return false;
   }
 }
 

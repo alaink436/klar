@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 // One token with brain:read only; everything else is unknown.
 vi.mock("@/lib/apiTokens", () => ({
-  verifyToken: async (raw: string, required: string) =>
-    raw === "klr_good" && required === "brain:read" ? { id: "tok-1", scopes: ["brain:read"] } : null,
+  verifyToken: async (raw: string, required: string) => {
+    if (raw === "klr_good" && required === "brain:read") return { id: "tok-1", scopes: ["brain:read"] };
+    if (raw === "klr_write" && required === "brain:read") return { id: "tok-w", scopes: ["brain:read", "learnings:write"] };
+    return null;
+  },
 }));
 vi.mock("@/lib/vault", () => ({ listSecrets: async () => [], getForProxy: async () => null }));
 
@@ -22,6 +25,14 @@ const get = (headers: Record<string, string> = {}) =>
   GET(new Request("https://getklar.org/api/agent/mcp", { headers: { "x-forwarded-for": `10.0.0.${++ip}`, ...headers } }));
 const LIST = { jsonrpc: "2.0", id: 1, method: "tools/list" };
 const good = { authorization: "Bearer klr_good" };
+const write = { authorization: "Bearer klr_write" };
+const LEARNING = {
+  title: "eas update never arrives",
+  symptom: "eas update says published, some devices never get it",
+  cause: "runtimeVersion does not match the store build",
+  fix: "Set runtimeVersion to the store version",
+  files: "app.json",
+};
 
 describe("/api/agent/mcp", () => {
   it("refuses a missing or unknown token with JSON and a bearer challenge", async () => {
@@ -80,6 +91,43 @@ describe("/api/agent/mcp", () => {
     expect(body.result.isError).toBe(true);
     expect(body.result.content[0].text).toContain("not configured");
     expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("lists brain_propose_learning only when the token also has learnings:write", async () => {
+    const read = await post(LIST, good);
+    const readNames = ((await read.json()).result.tools as { name: string }[]).map((t) => t.name);
+    expect(readNames).not.toContain("brain_propose_learning");
+    const res = await post(LIST, write);
+    const names = ((await res.json()).result.tools as { name: string }[]).map((t) => t.name);
+    expect(names).toContain("brain_search");
+    expect(names).toContain("brain_propose_learning");
+    const denied = await post({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "brain_propose_learning", arguments: LEARNING } }, good);
+    expect((await denied.json()).result.content[0].text).toContain("learnings:write");
+  });
+
+  it("proposes a learning when configured, and says not configured when the write token is missing", async () => {
+    vi.stubEnv("BRAIN_GITHUB_WRITE_TOKEN", "");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const missing = await post({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "brain_propose_learning", arguments: LEARNING } }, write);
+    expect((await missing.json()).result.content[0].text).toContain("not configured");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    vi.stubEnv("BRAIN_GITHUB_WRITE_TOKEN", "write-token");
+    fetchMock.mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.endsWith("/git/ref/heads/master")) return new Response(JSON.stringify({ object: { sha: "d".repeat(40) } }));
+      if (u.endsWith("/git/refs")) return new Response("{}", { status: 201 });
+      if (u.includes("/contents/")) return new Response("{}", { status: 201 });
+      return new Response(JSON.stringify({ html_url: "https://github.com/alaink436/AI-Brain/pull/15" }), { status: 201 });
+    });
+    const ok = await post({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "brain_propose_learning", arguments: LEARNING } }, write);
+    const body = await ok.json();
+    expect(body.result.isError).toBeUndefined();
+    expect(body.result.content[0].text).toContain("https://github.com/alaink436/AI-Brain/pull/15");
+    expect(body.result.content[0].text).toContain("Learnings/inbox/");
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });

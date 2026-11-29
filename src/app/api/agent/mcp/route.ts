@@ -1,6 +1,9 @@
 // The agent gateway: an MCP server for outside agents (a Grok bot).
-// Tools: brain_search (brain:read), start_claude (claude:start), and the
-// read-only App Store Connect tools (brain:read). It does not proxy Vercel,
+// Tools: brain_search (brain:read), brain_propose_learning (learnings:write),
+// start_claude (claude:start), and the read-only App Store Connect tools (brain:read).
+// A token still needs brain:read or claude:start to connect, so brain_search keeps
+// listing for a brain reader; learnings:write only adds the propose tool.
+// It does not proxy Vercel,
 // Supabase, GitHub, Sentry, PostHog or Drive; those stay on their own connectors.
 //
 // Auth: Authorization: Bearer <klr_ token>, made in Klar Control under AI-Brain, Zugang.
