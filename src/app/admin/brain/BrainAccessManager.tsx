@@ -51,6 +51,8 @@ export interface TokenRow {
   /** Ablauf der Klartext-Freigabe, schon formatiert. Leer = unbefristet. */
   releaseUntil: string;
   releaseExpired: boolean;
+  /** vault_secrets id with provider apple, or null for the automatic lookup. */
+  ascVaultSecretId: string | null;
   lastUsed: string;
   revoked: boolean;
 }
@@ -214,6 +216,29 @@ export default function BrainAccessManager({
   // Token revoke/delete via fetch + soft-refresh (no full reload): the row list
   // re-renders from fresh server data once router.refresh() resolves. On error
   // the dialog stays open and shows why. (Member revoke keeps its form-post.)
+  async function saveAscBinding(tokenId: string, secretId: string) {
+    setBusy(true);
+    setActionErr(null);
+    try {
+      const fd = new URLSearchParams();
+      fd.set("action", "asc_vault");
+      fd.set("id", tokenId);
+      fd.set("asc_vault_secret_id", secretId);
+      const res = await fetch("/admin/tokens?json=1", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: fd.toString(),
+      });
+      const j = (await res.json().catch(() => ({ ok: false }))) as { ok?: boolean; error?: string };
+      if (res.ok && j.ok) router.refresh();
+      else setActionErr(j.error || "Zuordnung fehlgeschlagen.");
+    } catch {
+      setActionErr("Netzwerkfehler.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function grantLearningWrite(id: string) {
     setBusy(true);
     setActionErr(null);
@@ -484,6 +509,8 @@ export default function BrainAccessManager({
               </TableHeader>
               <TableBody>
                 {tokens.map((t) => {
+                  const appleSecrets = secrets.filter((s) => s.provider.trim().toLowerCase() === "apple");
+                  const ascKnown = !t.ascVaultSecretId || appleSecrets.some((s) => s.id === t.ascVaultSecretId);
                   const scopes = (
                     <div className="flex flex-wrap gap-1.5">
                       {t.scopes.map((s) => (
@@ -545,6 +572,27 @@ export default function BrainAccessManager({
                       <TableCell>
                         <div className="font-medium text-fg">{t.label}</div>
                         <div className="text-[11px] text-fg-4 [font-family:var(--font-mono)]">{t.prefix}…</div>
+                        {!t.revoked && (
+                          <label className="mt-2 flex max-w-[260px] flex-col gap-1 text-[11px] text-fg-3">
+                            App Store Connect
+                            <select
+                              key={`${t.id}:${t.ascVaultSecretId ?? ""}`}
+                              className="h-8 rounded-[var(--radius-sm)] border border-line bg-transparent px-2 text-[12px] text-fg"
+                              defaultValue={t.ascVaultSecretId ?? ""}
+                              disabled={busy}
+                              aria-label={`App Store Connect für ${t.label}`}
+                              onChange={(e) => saveAscBinding(t.id, e.target.value)}
+                            >
+                              <option value="">Automatisch</option>
+                              {!ascKnown && <option value={t.ascVaultSecretId ?? ""}>Eintrag fehlt</option>}
+                              {appleSecrets.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
                         {/* Unter lg dieselben Angaben als Zeilen unter dem Token. */}
                         <div className="mt-2.5 flex flex-col gap-2.5 lg:hidden">
                           {scopes}

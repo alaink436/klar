@@ -15,7 +15,7 @@ vi.mock("./vault", () => ({
   },
 }));
 
-import { ascPath, customerReviews, listApps, listBuilds, pickAscVaultEntry, projectMap, testFlight, appVersions } from "./asc";
+import { ASC_TOOLS, ascPath, customerReviews, listApps, listBuilds, pickAscVaultEntry, projectMap, testFlight, appVersions } from "./asc";
 
 const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const PEM = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -65,7 +65,15 @@ describe("pickAscVaultEntry", () => {
     const second = row({ id: "asc-2", label: "App Store Connect old" });
     expect(() => pickAscVaultEntry([APPLE, second])).toThrow(/ASC_VAULT_SECRET_ID/);
     expect(() => pickAscVaultEntry([APPLE, second])).toThrow(/App Store Connect API/);
-    expect(pickAscVaultEntry([APPLE, second], "asc-2").id).toBe("asc-2");
+    expect(() => pickAscVaultEntry([APPLE, second])).toThrow(/App Store Connect old/);
+    expect(pickAscVaultEntry([APPLE, second], { envId: "asc-2" }).id).toBe("asc-2");
+  });
+
+  it("uses the token binding before the env id, and does not fall through when that entry is gone", () => {
+    const second = row({ id: "asc-2", label: "App Store Connect OurApps LLC" });
+    expect(pickAscVaultEntry([APPLE, second], { tokenId: "asc-1", envId: "asc-2" }).label).toBe("App Store Connect API");
+    expect(() => pickAscVaultEntry([second], { tokenId: "asc-1", envId: "asc-2" })).toThrow(/not configured/);
+    expect(() => pickAscVaultEntry([second], { tokenId: "asc-1", envId: "asc-2" })).toThrow(/token's App Store Connect entry/);
   });
 
   it("says not configured when the apple entry has no App Store base URL", () => {
@@ -107,6 +115,17 @@ describe("asc tools against a mocked App Store Connect", () => {
     expect(proxyIds).toEqual(["asc-1", "asc-1"]);
     expect(JSON.stringify(init)).not.toContain("BEGIN PRIVATE KEY");
     expect(JSON.stringify(init)).not.toContain(PEM.slice(0, 30));
+  });
+
+  it("calls the vault entry bound to the token when two App Store entries exist", async () => {
+    vaultRows = [APPLE, { ...APPLE, id: "asc-2", label: "App Store Connect OurApps LLC" }];
+    fetchMock.mockImplementation(() => new Response(JSON.stringify(page([]))));
+    await expect(ASC_TOOLS.find((t) => t.name === "asc_list_apps")!.run({ tokenId: "t" }, {})).rejects.toThrow(/Several App Store Connect/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    process.env.ASC_VAULT_SECRET_ID = "asc-1";
+    await ASC_TOOLS.find((t) => t.name === "asc_list_apps")!.run({ tokenId: "t", ascVaultSecretId: "asc-2" }, {});
+    expect(proxyIds.at(-1)).toBe("asc-2");
+    expect(fetchMock).toHaveBeenCalled();
   });
 
   it("returns a not-configured error and does not call Apple when the vault has no App Store entry", async () => {

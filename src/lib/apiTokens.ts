@@ -32,6 +32,8 @@ export interface ApiTokenRow {
   created_at: string;
   last_used_at: string | null;
   revoked_at: string | null;
+  /** Vault row (provider apple) this token's ASC tools use. Null = env, then single match. */
+  asc_vault_secret_id: string | null;
 }
 
 function headers(extra?: HeadersInit): HeadersInit {
@@ -94,7 +96,7 @@ export async function listTokens(): Promise<ApiTokenRow[]> {
   if (!KEY()) return [];
   try {
     const res = await fetch(
-      `${URL_BASE}/rest/v1/api_tokens?select=id,label,prefix,scopes,vault_secret_ids,vault_release_until,created_at,last_used_at,revoked_at&order=created_at.desc`,
+      `${URL_BASE}/rest/v1/api_tokens?select=id,label,prefix,scopes,vault_secret_ids,vault_release_until,asc_vault_secret_id,created_at,last_used_at,revoked_at&order=created_at.desc`,
       { headers: headers(), cache: "no-store" },
     );
     if (!res.ok) return [];
@@ -174,6 +176,33 @@ export async function deleteToken(id: string): Promise<boolean> {
 // own explicit call: a token gains the ability one secret at a time, because
 // someone ticked a box in Klar Control, and never as a side effect of anything
 // else. An empty list takes the ability away again.
+const ASC_SECRET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Bind this token to one vault row, or clear the binding. Does not read the secret.
+export async function setAscVaultSecret(id: string, secretId: string | null): Promise<boolean> {
+  if (!KEY() || !id) return false;
+  if (secretId !== null && !ASC_SECRET_ID.test(secretId)) return false;
+  try {
+    const res = await fetch(`${URL_BASE}/rest/v1/api_tokens?id=eq.${encodeURIComponent(id)}&select=revoked_at&limit=1`, {
+      headers: headers(),
+      cache: "no-store",
+    });
+    if (!res.ok) return false;
+    const rows = (await res.json()) as { revoked_at: string | null }[];
+    const row = Array.isArray(rows) ? rows[0] : undefined;
+    if (!row || row.revoked_at) return false;
+    const patch = await fetch(`${URL_BASE}/rest/v1/api_tokens?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: headers({ Prefer: "return=minimal" }),
+      body: JSON.stringify({ asc_vault_secret_id: secretId }),
+      cache: "no-store",
+    });
+    return patch.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function setTokenSecrets(
   id: string,
   secretIds: string[],
@@ -246,12 +275,13 @@ export async function verifyToken(
   vaultSecretIds: string[];
   releaseUntil: string | null;
   releaseExpired: boolean;
+  ascVaultSecretId: string | null;
 } | null> {
   if (!KEY() || !raw) return null;
   const hash = sha256hex(raw.trim());
   try {
     const res = await fetch(
-      `${URL_BASE}/rest/v1/api_tokens?token_hash=eq.${hash}&select=id,scopes,vault_secret_ids,vault_release_until,revoked_at&limit=1`,
+      `${URL_BASE}/rest/v1/api_tokens?token_hash=eq.${hash}&select=id,scopes,vault_secret_ids,vault_release_until,asc_vault_secret_id,revoked_at&limit=1`,
       { headers: headers(), cache: "no-store" },
     );
     if (!res.ok) return null;
@@ -260,6 +290,7 @@ export async function verifyToken(
       scopes: string[];
       vault_secret_ids: string[] | null;
       vault_release_until: string | null;
+      asc_vault_secret_id: string | null;
       revoked_at: string | null;
     }[];
     const row = Array.isArray(rows) ? rows[0] : undefined;
@@ -278,6 +309,7 @@ export async function verifyToken(
       vaultSecretIds: expired ? [] : (row.vault_secret_ids ?? []),
       releaseUntil: until,
       releaseExpired: expired,
+      ascVaultSecretId: row.asc_vault_secret_id ?? null,
     };
   } catch {
     return null;

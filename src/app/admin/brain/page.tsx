@@ -113,6 +113,7 @@ export default async function BrainPage({
     releaseExpired: Boolean(
       t.vault_release_until && Date.parse(t.vault_release_until) <= Date.now(),
     ),
+    ascVaultSecretId: t.asc_vault_secret_id,
     secretLabels: (t.vault_secret_ids ?? []).map((sid) => secretLabelById.get(sid) ?? sid),
     lastUsed: datumInZone(t.last_used_at),
     revoked: Boolean(t.revoked_at),

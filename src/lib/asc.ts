@@ -25,15 +25,24 @@ export type AscVaultRow = {
 
 /**
  * Which vault row signs App Store Connect requests.
- * ASC_VAULT_SECRET_ID, when set, is that row's id. Otherwise the single live
- * row with provider "apple" and base URL api.appstoreconnect.apple.com.
+ * The token's asc_vault_secret_id wins, then ASC_VAULT_SECRET_ID, then the
+ * single live row with provider "apple" and base URL api.appstoreconnect.apple.com.
+ * A set id that is missing does not fall through to another account.
  */
-export function pickAscVaultEntry(rows: AscVaultRow[], explicitId = ""): AscVaultRow {
+export function pickAscVaultEntry(
+  rows: AscVaultRow[],
+  choice: { tokenId?: string | null; envId?: string | null } = {},
+): AscVaultRow {
   const live = rows.filter((s) => !s.revoked_at);
-  const id = explicitId.trim();
-  if (id) {
+  const tokenId = (choice.tokenId ?? "").trim();
+  const envId = (choice.envId ?? "").trim();
+  if (tokenId || envId) {
+    const id = tokenId || envId;
     const row = live.find((s) => s.id === id);
-    if (!row) throw new Error("App Store Connect is not configured. ASC_VAULT_SECRET_ID does not match a live vault entry.");
+    if (!row) {
+      const which = tokenId ? "This token's App Store Connect entry" : "ASC_VAULT_SECRET_ID";
+      throw new Error(`App Store Connect is not configured. ${which} does not match a live vault entry.`);
+    }
     return row;
   }
   const apple = live.filter((s) => s.provider.trim().toLowerCase() === ASC_PROVIDER);
@@ -41,7 +50,7 @@ export function pickAscVaultEntry(rows: AscVaultRow[], explicitId = ""): AscVaul
   if (ready.length === 1) return ready[0];
   if (ready.length > 1) {
     throw new Error(
-      `Several App Store Connect vault entries match (${ready.map((s) => s.label).join(", ")}). Set ASC_VAULT_SECRET_ID to the id of the one to use.`,
+      `Several App Store Connect vault entries match (${ready.map((s) => s.label).join(", ")}). Bind one on the token in Klar Control, AI-Brain, Zugang, or set ASC_VAULT_SECRET_ID.`,
     );
   }
   if (apple.length > 0) {
@@ -54,8 +63,8 @@ export function pickAscVaultEntry(rows: AscVaultRow[], explicitId = ""): AscVaul
   );
 }
 
-async function ascBearer(): Promise<string> {
-  const row = pickAscVaultEntry(await listSecrets(), process.env.ASC_VAULT_SECRET_ID ?? "");
+async function ascBearer(bound: string | null): Promise<string> {
+  const row = pickAscVaultEntry(await listSecrets(), { tokenId: bound, envId: process.env.ASC_VAULT_SECRET_ID ?? "" });
   const proxy = await getForProxy(row.id);
   if (!proxy?.key) {
     throw new Error("App Store Connect is not configured. The vault entry could not be decrypted, or its .p8 could not sign a token.");
@@ -216,9 +225,9 @@ function appleMessage(status: number, body: unknown): string {
   return short ? `App Store Connect answered ${status}: ${short}` : `App Store Connect answered ${status}.`;
 }
 
-async function ascGet(path: string): Promise<Page> {
+async function ascGet(path: string, bound: string | null = null): Promise<Page> {
   const safe = ascPath(path);
-  const jwt = await ascBearer();
+  const jwt = await ascBearer(bound);
   let res: Response;
   try {
     res = await fetch(`${ASC_ORIGIN}${safe}`, {
@@ -348,19 +357,19 @@ export function resolveAscApp(apps: AppSummary[], query: string): AppSummary {
   throw new Error(listed ? `No App Store Connect app matches "${q}". Apps: ${listed}.` : `No App Store Connect app matches "${q}".`);
 }
 
-async function loadApps(): Promise<{ apps: AppSummary[]; truncated: boolean }> {
+async function loadApps(bound: string | null = null): Promise<{ apps: AppSummary[]; truncated: boolean }> {
   const apps: AppSummary[] = [];
   let path: string | null = q("/v1/apps", { limit: 200 });
   for (let i = 0; path && i < 3; i++) {
-    const page = await ascGet(path);
+    const page = await ascGet(path, bound);
     apps.push(...page.resources.map(toApp).filter((a) => a.id));
     path = page.nextCursor;
   }
   return { apps, truncated: path !== null };
 }
 
-async function resolveApp(query: string): Promise<AppSummary> {
-  const { apps, truncated } = await loadApps();
+async function resolveApp(query: string, bound: string | null = null): Promise<AppSummary> {
+  const { apps, truncated } = await loadApps(bound);
   try {
     return resolveAscApp(apps, query);
   } catch (e) {
@@ -400,17 +409,18 @@ function optionalQuery(args: Record<string, unknown>): string | undefined {
   return v;
 }
 
-export async function listApps(opts: { query?: string; cursor?: string | null } = {}): Promise<{
+export async function listApps(opts: { query?: string; cursor?: string | null; boundSecretId?: string | null } = {}): Promise<{
   apps: AppSummary[];
   nextCursor: string | null;
   truncated: boolean;
 }> {
+  const bound = opts.boundSecretId ?? null;
   if (opts.cursor) {
-    const page = await ascGet(opts.cursor);
+    const page = await ascGet(opts.cursor, bound);
     return { apps: page.resources.map(toApp).filter((a) => a.id), nextCursor: page.nextCursor, truncated: false };
   }
   if (opts.query) {
-    const { apps, truncated } = await loadApps();
+    const { apps, truncated } = await loadApps(bound);
     const qy = opts.query.trim().toLowerCase();
     return {
       apps: apps.filter((a) => a.id === opts.query || (a.bundleId ?? "").toLowerCase() === qy || (a.name ?? "").toLowerCase().includes(qy)),
@@ -418,36 +428,36 @@ export async function listApps(opts: { query?: string; cursor?: string | null } 
       truncated,
     };
   }
-  const page = await ascGet(q("/v1/apps", { limit: 200 }));
+  const page = await ascGet(q("/v1/apps", { limit: 200 }), bound);
   return { apps: page.resources.map(toApp).filter((a) => a.id), nextCursor: page.nextCursor, truncated: false };
 }
 
-export async function listBuilds(appQuery: string, limit: number, cursor: string | null): Promise<{
+export async function listBuilds(appQuery: string, limit: number, cursor: string | null, bound: string | null = null): Promise<{
   app: AppSummary;
   builds: BuildStatus[];
   nextCursor: string | null;
 }> {
   if (cursor) {
-    const page = await ascGet(cursor);
+    const page = await ascGet(cursor, bound);
     return {
       app: { id: appQuery, name: null, bundleId: null, sku: null, primaryLocale: null },
       builds: page.resources.map((r) => toBuild(r, page.included)),
       nextCursor: page.nextCursor,
     };
   }
-  const app = await resolveApp(appQuery);
-  const page = await ascGet(q("/v1/builds", { "filter[app]": app.id, sort: "-uploadedDate", limit, include: "preReleaseVersion" }));
+  const app = await resolveApp(appQuery, bound);
+  const page = await ascGet(q("/v1/builds", { "filter[app]": app.id, sort: "-uploadedDate", limit, include: "preReleaseVersion" }), bound);
   return { app, builds: page.resources.map((r) => toBuild(r, page.included)), nextCursor: page.nextCursor };
 }
 
-export async function testFlight(appQuery: string, limit: number, cursor: string | null): Promise<{
+export async function testFlight(appQuery: string, limit: number, cursor: string | null, bound: string | null = null): Promise<{
   app: AppSummary;
   groups: BetaGroupSummary[];
   moreGroups: boolean;
   builds: TestFlightBuild[];
   nextCursor: string | null;
 }> {
-  const app = await resolveApp(appQuery);
+  const app = await resolveApp(appQuery, bound);
   const buildsPath =
     cursor ??
     q("/v1/builds", {
@@ -457,8 +467,8 @@ export async function testFlight(appQuery: string, limit: number, cursor: string
       include: "preReleaseVersion,buildBetaDetail,betaAppReviewSubmission,betaGroups",
     });
   const [groupsPage, buildsPage] = await Promise.all([
-    cursor ? Promise.resolve(null) : ascGet(q("/v1/betaGroups", { "filter[app]": app.id, limit: 50 })),
-    ascGet(buildsPath),
+    cursor ? Promise.resolve(null) : ascGet(q("/v1/betaGroups", { "filter[app]": app.id, limit: 50 }), bound),
+    ascGet(buildsPath, bound),
   ]);
   const groups = (groupsPage?.resources ?? []).map((r) => ({
     id: String(r.id ?? ""),
@@ -480,20 +490,22 @@ export async function appVersions(
   limit: number,
   platform: string | undefined,
   cursor: string | null,
+  bound: string | null = null,
 ): Promise<{ app: AppSummary; versions: VersionSummary[]; nextCursor: string | null }> {
   if (cursor) {
-    const page = await ascGet(cursor);
+    const page = await ascGet(cursor, bound);
     return {
       app: { id: appQuery, name: null, bundleId: null, sku: null, primaryLocale: null },
       versions: page.resources.map(toVersion),
       nextCursor: page.nextCursor,
     };
   }
-  const app = await resolveApp(appQuery);
+  const app = await resolveApp(appQuery, bound);
   const plat = platform?.toUpperCase();
   if (plat && !PLATFORMS.has(plat)) throw new Error('"platform" must be IOS, MAC_OS, TV_OS or VISION_OS.');
   const page = await ascGet(
     q(`/v1/apps/${encodeURIComponent(app.id)}/appStoreVersions`, { limit, "filter[platform]": plat }),
+    bound,
   );
   return { app, versions: page.resources.map(toVersion), nextCursor: page.nextCursor };
 }
@@ -504,10 +516,11 @@ export async function customerReviews(
   territory: string | undefined,
   rating: number | undefined,
   cursor: string | null,
+  bound: string | null = null,
 ): Promise<ReviewSummary> {
   const app = cursor
     ? { id: appQuery, name: null, bundleId: null, sku: null, primaryLocale: null }
-    : await resolveApp(appQuery);
+    : await resolveApp(appQuery, bound);
   const path =
     cursor ??
     q(`/v1/apps/${encodeURIComponent(app.id)}/customerReviews`, {
@@ -516,7 +529,7 @@ export async function customerReviews(
       "filter[territory]": territory,
       "filter[rating]": rating,
     });
-  const page = await ascGet(path);
+  const page = await ascGet(path, bound);
   const reviews = page.resources.map(toReview);
   const ratings = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 };
   let sum = 0;
@@ -537,8 +550,8 @@ export async function customerReviews(
   };
 }
 
-export async function projectMap(): Promise<ReturnType<typeof joinProjects> & { truncated: boolean }> {
-  const { apps, truncated } = await loadApps();
+export async function projectMap(bound: string | null = null): Promise<ReturnType<typeof joinProjects> & { truncated: boolean }> {
+  const { apps, truncated } = await loadApps(bound);
   const identities: AscIdentity[] = apps.map((a) => ({ id: a.id, name: a.name, bundleId: a.bundleId }));
   return { ...joinProjects(identities), truncated };
 }
@@ -570,7 +583,7 @@ const appArg = { type: "string", description: "App Store Connect name, bundle id
 const limitArg = (max: number) => ({ type: "integer", minimum: 1, maximum: max, description: `How many to return, at most ${max}.` });
 const cursorArg = { type: "string", description: "nextCursor from the previous page." };
 
-export const ASC_TOOLS: AgentTool<{ tokenId: string }>[] = [
+export const ASC_TOOLS: AgentTool<{ tokenId: string; ascVaultSecretId?: string | null }>[] = [
   {
     name: "asc_list_apps",
     scope: "brain:read",
@@ -580,7 +593,8 @@ export const ASC_TOOLS: AgentTool<{ tokenId: string }>[] = [
       query: { type: "string", description: "Optional filter against Apple's name, bundle id or id." },
       cursor: cursorArg,
     },
-    run: async (_ctx, args) => listApps({ query: optionalQuery(args), cursor: optionalCursor(args.cursor) }),
+    run: async (ctx, args) =>
+      listApps({ query: optionalQuery(args), cursor: optionalCursor(args.cursor), boundSecretId: ctx.ascVaultSecretId ?? null }),
   },
   {
     name: "asc_list_builds",
@@ -589,7 +603,8 @@ export const ASC_TOOLS: AgentTool<{ tokenId: string }>[] = [
       "Builds for one app and their processing state (PROCESSING, FAILED, INVALID, VALID), newest upload first. Read-only. version is the build number; train is the marketing version.",
     input: { app: appArg, limit: limitArg(20), cursor: cursorArg },
     required: ["app"],
-    run: async (_ctx, args) => listBuilds(requiredApp(args), takeLimit(args.limit, 8, 20), optionalCursor(args.cursor)),
+    run: async (ctx, args) =>
+      listBuilds(requiredApp(args), takeLimit(args.limit, 8, 20), optionalCursor(args.cursor), ctx.ascVaultSecretId ?? null),
   },
   {
     name: "asc_testflight",
@@ -598,7 +613,8 @@ export const ASC_TOOLS: AgentTool<{ tokenId: string }>[] = [
       "TestFlight for one app: beta groups, whether a group is internal, whether a public link is enabled (the link itself is not returned), and the newest builds with internal/external testing state and beta review state. Read-only.",
     input: { app: appArg, limit: limitArg(20), cursor: cursorArg },
     required: ["app"],
-    run: async (_ctx, args) => testFlight(requiredApp(args), takeLimit(args.limit, 8, 20), optionalCursor(args.cursor)),
+    run: async (ctx, args) =>
+      testFlight(requiredApp(args), takeLimit(args.limit, 8, 20), optionalCursor(args.cursor), ctx.ascVaultSecretId ?? null),
   },
   {
     name: "asc_app_versions",
@@ -612,8 +628,14 @@ export const ASC_TOOLS: AgentTool<{ tokenId: string }>[] = [
       cursor: cursorArg,
     },
     required: ["app"],
-    run: async (_ctx, args) =>
-      appVersions(requiredApp(args), takeLimit(args.limit, 10, 20), platformOf(args.platform), optionalCursor(args.cursor)),
+    run: async (ctx, args) =>
+      appVersions(
+        requiredApp(args),
+        takeLimit(args.limit, 10, 20),
+        platformOf(args.platform),
+        optionalCursor(args.cursor),
+        ctx.ascVaultSecretId ?? null,
+      ),
   },
   {
     name: "asc_reviews",
@@ -628,13 +650,14 @@ export const ASC_TOOLS: AgentTool<{ tokenId: string }>[] = [
       cursor: cursorArg,
     },
     required: ["app"],
-    run: async (_ctx, args) =>
+    run: async (ctx, args) =>
       customerReviews(
         requiredApp(args),
         takeLimit(args.limit, 8, 20),
         territoryOf(args.territory),
         ratingOf(args.rating),
         optionalCursor(args.cursor),
+        ctx.ascVaultSecretId ?? null,
       ),
   },
   {
@@ -643,6 +666,6 @@ export const ASC_TOOLS: AgentTool<{ tokenId: string }>[] = [
     description:
       "Join each App Store Connect app to the repo, Supabase project and PostHog property recorded for its bundle id. Read-only. matched means the bundle id lined up. mismatch means the bundle lined up but the Apple id or the name does not. bundle_id_missing means the repo only had the Apple id. unknown means this bundle id is not in the repo, and nothing was guessed from the name. notInAccount means a repo record was absent from Apple's list. sentryProject and vercelProject are null: this repo does not name them.",
     input: {},
-    run: async () => projectMap(),
+    run: async (ctx) => projectMap(ctx.ascVaultSecretId ?? null),
   },
 ];
