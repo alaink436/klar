@@ -27,7 +27,7 @@ const BRAIN_REPO = "alaink436/AI-Brain";
 const GITHUB = "https://api.github.com";
 const CATEGORIES = ["tech-stack", "tooling", "workflow", "payments", "cost-discipline"] as const;
 
-export type AgentCtx = { tokenId: string };
+export type AgentCtx = { tokenId: string; ascVaultSecretId?: string | null };
 
 /** Dollar-quote text with a tag that does not occur inside it, as brain.py does. */
 export function literal(text: string): string {

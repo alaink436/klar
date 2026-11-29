@@ -16,10 +16,12 @@ import {
   grantScopes,
   revokeToken,
   deleteToken,
+  setAscVaultSecret,
   setTokenSecrets,
   setSecretsOnAllTokens,
   type Scope,
 } from "@/lib/apiTokens";
+import { listSecrets } from "@/lib/vault";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -171,6 +173,32 @@ export async function POST(req: NextRequest): Promise<Response> {
       );
     }
     return backWith(req, ok ? { msg: okMsg } : { err: "Freigabe fehlgeschlagen." });
+  }
+
+  // Which App Store Connect vault entry this token's asc_* tools use. Empty clears it.
+  if (action === "asc_vault") {
+    const id = String(form.get("id") ?? "").trim();
+    const secretId = String(form.get("asc_vault_secret_id") ?? "").trim();
+    if (!id) {
+      return wantsJson
+        ? NextResponse.json({ ok: false, error: "kein Token angegeben" }, { status: 400 })
+        : backWith(req, { err: "kein Token angegeben" });
+    }
+    if (secretId) {
+      const apple = (await listSecrets()).filter((s) => !s.revoked_at && s.provider.trim().toLowerCase() === "apple");
+      if (!apple.some((s) => s.id === secretId)) {
+        const msg = "Das ist kein App-Store-Connect-Eintrag.";
+        return wantsJson ? NextResponse.json({ ok: false, error: msg }, { status: 400 }) : backWith(req, { err: msg });
+      }
+    }
+    const ok = await setAscVaultSecret(id, secretId || null);
+    const okMsg = secretId ? "App Store Connect für diesen Token gesetzt." : "App Store Connect für diesen Token gelöst.";
+    if (wantsJson) {
+      return NextResponse.json(ok ? { ok: true, msg: okMsg } : { ok: false, error: "Zuordnung fehlgeschlagen." }, {
+        status: ok ? 200 : 500,
+      });
+    }
+    return backWith(req, ok ? { msg: okMsg } : { err: "Zuordnung fehlgeschlagen." });
   }
 
   if (action === "create") {

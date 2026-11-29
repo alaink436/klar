@@ -66,7 +66,7 @@ export async function POST(req: Request): Promise<Response> {
   const reply = await answer(message, {
     scopes: token.scopes,
     tools: AGENT_TOOLS,
-    ctx: { tokenId: token.id },
+    ctx: { tokenId: token.id, ascVaultSecretId: token.ascVaultSecretId },
     instructions: AGENT_INSTRUCTIONS,
   });
   return reply ? json(reply) : new Response(null, { status: 202, headers: NO_STORE });
