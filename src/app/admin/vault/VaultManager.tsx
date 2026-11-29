@@ -269,6 +269,9 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
   // fresh ES256 JWT per request (src/lib/ascJwt.ts), because Apple accepts
   // nothing else. base_url deliberately without a version segment so both
   // `v1/apps` and the reporting endpoints are reachable through one entry.
+  // The agent gateway finds this entry by provider "apple" (or ASC_VAULT_SECRET_ID
+  // when more than one matches) and signs the JWT in getForProxy. The caller
+  // only needs brain:read; the .p8 never goes to the agent.
   { id: "appstore", label: "App Store Connect (.p8)", category: "Mobile / Stores", provider: "apple", baseUrl: "https://api.appstoreconnect.apple.com", authHeader: "authorization", authScheme: "Bearer ", keyKind: "asc", keyExample: "-----BEGIN PRIVATE KEY----- (.p8)", labelExample: "App Store Connect API" },
   { id: "expo", label: "Expo / EAS", category: "Mobile / Stores", provider: "expo", baseUrl: "https://api.expo.dev", authHeader: "authorization", authScheme: "Bearer ", keyExample: { de: "Expo Access-Token", en: "Expo access token" }, labelExample: "Expo EAS" },
   // Superwall (paywalls and subscriptions) for OurApps LLC, Vincent's

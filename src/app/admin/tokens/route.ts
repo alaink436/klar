@@ -13,6 +13,7 @@ import { FONTS_LINK, THEME_INIT_SCRIPT, esc } from "@/app/admin/_shared";
 import { requireAdminRoute } from "@/lib/adminGuard";
 import {
   createToken,
+  grantScopes,
   revokeToken,
   deleteToken,
   setTokenSecrets,
@@ -85,6 +86,31 @@ export async function POST(req: NextRequest): Promise<Response> {
   // path (redirect back to /admin/brain) stays as the no-JS fallback.
   const wantsJson = new URL(req.url).searchParams.get("json") === "1";
 
+  // Scope onto a token that already exists. The raw secret does not change.
+  if (action === "grant") {
+    const id = String(form.get("id") ?? "").trim();
+    const scope = String(form.get("scope") ?? "").trim();
+    if (!id) {
+      return wantsJson
+        ? NextResponse.json({ ok: false, error: "kein Token angegeben" }, { status: 400 })
+        : backWith(req, { err: "kein Token angegeben" });
+    }
+    // Only this scope. Minting remains the way to grant vault:use or brain:read.
+    if (scope !== "learnings:write") {
+      return wantsJson
+        ? NextResponse.json({ ok: false, error: "dieser Scope lässt sich so nicht nachtragen" }, { status: 400 })
+        : backWith(req, { err: "dieser Scope lässt sich so nicht nachtragen" });
+    }
+    const ok = await grantScopes(id, ["learnings:write"]);
+    const okMsg = "Scope learnings:write ergänzt. Der Token selbst bleibt derselbe.";
+    if (wantsJson) {
+      return NextResponse.json(ok ? { ok: true, msg: okMsg } : { ok: false, error: "Scope nicht ergänzt." }, {
+        status: ok ? 200 : 500,
+      });
+    }
+    return backWith(req, ok ? { msg: okMsg } : { err: "Scope nicht ergänzt." });
+  }
+
   if (action === "revoke" || action === "delete") {
     const id = String(form.get("id") ?? "").trim();
     if (!id) {
@@ -154,6 +180,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (form.get("scope_learnings") != null) scopes.push("learnings:read");
     if (form.get("scope_vault") != null) scopes.push("vault:use");
     if (form.get("scope_claude") != null) scopes.push("claude:start");
+    if (form.get("scope_learnings_write") != null) scopes.push("learnings:write");
     if (scopes.length === 0) return backWith(req, { err: "Mindestens einen Scope wählen." });
 
     // Optional: Keys, die dieser Token gleich im Klartext holen darf. Leer ist

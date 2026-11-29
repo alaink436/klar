@@ -214,6 +214,29 @@ export default function BrainAccessManager({
   // Token revoke/delete via fetch + soft-refresh (no full reload): the row list
   // re-renders from fresh server data once router.refresh() resolves. On error
   // the dialog stays open and shows why. (Member revoke keeps its form-post.)
+  async function grantLearningWrite(id: string) {
+    setBusy(true);
+    setActionErr(null);
+    try {
+      const fd = new URLSearchParams();
+      fd.set("action", "grant");
+      fd.set("id", id);
+      fd.set("scope", "learnings:write");
+      const res = await fetch("/admin/tokens?json=1", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: fd.toString(),
+      });
+      const j = (await res.json().catch(() => ({ ok: false }))) as { ok?: boolean; error?: string };
+      if (res.ok && j.ok) router.refresh();
+      else setActionErr(j.error || "Scope nicht ergänzt.");
+    } catch {
+      setActionErr("Netzwerkfehler.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function runTokenConfirm() {
     if (!confirm || (confirm.kind !== "token-revoke" && confirm.kind !== "token-delete")) return;
     setBusy(true);
@@ -386,11 +409,17 @@ export default function BrainAccessManager({
                     <label className={chipCls}>
                       <input type="checkbox" name="scope_claude" className="accent-[var(--brand)]" /> claude:start
                     </label>
+                    <label className={chipCls}>
+                      <input type="checkbox" name="scope_learnings_write" className="accent-[var(--brand)]" /> learnings:write
+                    </label>
                   </div>
                   <p className="text-[12px] leading-relaxed text-fg-3">
                     learnings:read liefert nur Learnings/. brain:read liefert das ganze Brain
                     (Projekte, Infrastruktur, Geschäft), also nur für dich. claude:start lässt einen
-                    Bot über den Agent-Gateway eine Claude-Session anstossen.
+                    Bot über den Agent-Gateway eine Claude-Session anstossen. learnings:write legt
+                    einen Lern-Eintrag als Pull Request in den AI-Brain-Posteingang; für den
+                    Grok-Bot zusammen mit brain:read. An einem bestehenden Token steht der Scope
+                    als Knopf, der Token selbst bleibt derselbe.
                   </p>
                 </div>
                 {useOn && (
@@ -433,6 +462,7 @@ export default function BrainAccessManager({
           </Dialog>
         }
       >
+        {actionErr && <p className="text-danger text-[13px] px-4 pt-3">{actionErr}</p>}
         {tokens.length === 0 ? (
           <EmptyState
             icon={<KeyRound className="size-6" strokeWidth={1.5} />}
@@ -486,6 +516,11 @@ export default function BrainAccessManager({
                   );
                   const aktionen = (
                     <>
+                      {!t.revoked && !t.scopes.includes("learnings:write") && (
+                        <Button variant="pill-dark" size="sm" disabled={busy} onClick={() => grantLearningWrite(t.id)}>
+                          learnings:write
+                        </Button>
+                      )}
                       {!t.revoked && t.scopes.includes("vault:use") && (
                         <Button
                           variant="pill-dark"
