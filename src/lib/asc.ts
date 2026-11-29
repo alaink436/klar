@@ -1,11 +1,67 @@
 // SERVER ONLY. Read-only App Store Connect client for the agent gateway.
 // Every request is a GET. The account's apps, ids and names come from Apple;
 // local names are not used to decide which app a call is about.
+//
+// The .p8 lives in the vault, same as the keys brain_search uses. The preset
+// "App Store Connect (.p8)" stores provider "apple". getForProxy decrypts that
+// blob and mints the ES256 JWT. The caller of these tools only has brain:read;
+// the key and the JWT never leave this server.
 import type { AgentTool } from "./agentMcp";
 import { joinProjects, type AscIdentity } from "./ascProjects";
-import { readAscEnv, signAscJwt, type AscEnvRead } from "./ascJwt";
+import { getForProxy, listSecrets } from "./vault";
 
 const ASC_ORIGIN = "https://api.appstoreconnect.apple.com";
+
+/** Provider of the VaultManager preset "App Store Connect (.p8)". */
+export const ASC_PROVIDER = "apple";
+
+export type AscVaultRow = {
+  id: string;
+  label: string;
+  provider: string;
+  base_url: string | null;
+  revoked_at: string | null;
+};
+
+/**
+ * Which vault row signs App Store Connect requests.
+ * ASC_VAULT_SECRET_ID, when set, is that row's id. Otherwise the single live
+ * row with provider "apple" and base URL api.appstoreconnect.apple.com.
+ */
+export function pickAscVaultEntry(rows: AscVaultRow[], explicitId = ""): AscVaultRow {
+  const live = rows.filter((s) => !s.revoked_at);
+  const id = explicitId.trim();
+  if (id) {
+    const row = live.find((s) => s.id === id);
+    if (!row) throw new Error("App Store Connect is not configured. ASC_VAULT_SECRET_ID does not match a live vault entry.");
+    return row;
+  }
+  const apple = live.filter((s) => s.provider.trim().toLowerCase() === ASC_PROVIDER);
+  const ready = apple.filter((s) => (s.base_url ?? "").includes("api.appstoreconnect.apple.com"));
+  if (ready.length === 1) return ready[0];
+  if (ready.length > 1) {
+    throw new Error(
+      `Several App Store Connect vault entries match (${ready.map((s) => s.label).join(", ")}). Set ASC_VAULT_SECRET_ID to the id of the one to use.`,
+    );
+  }
+  if (apple.length > 0) {
+    throw new Error(
+      `App Store Connect is not configured. The vault entry "${apple[0].label}" (provider apple) needs the base URL https://api.appstoreconnect.apple.com.`,
+    );
+  }
+  throw new Error(
+    'App Store Connect is not configured. In the vault, add the preset "App Store Connect (.p8)" (provider apple, base URL https://api.appstoreconnect.apple.com). The gateway selects it by that provider. The caller only needs brain:read; the .p8 stays on the server.',
+  );
+}
+
+async function ascBearer(): Promise<string> {
+  const row = pickAscVaultEntry(await listSecrets(), process.env.ASC_VAULT_SECRET_ID ?? "");
+  const proxy = await getForProxy(row.id);
+  if (!proxy?.key) {
+    throw new Error("App Store Connect is not configured. The vault entry could not be decrypted, or its .p8 could not sign a token.");
+  }
+  return proxy.key;
+}
 
 // Apps, builds, TestFlight groups, versions, reviews. Anything else, including
 // a cursor a caller invented, is refused before a request is sent.
@@ -85,21 +141,6 @@ type Page = { resources: Resource[]; included: Map<string, Resource>; nextCursor
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function notConfigured(read: Exclude<AscEnvRead, { ok: true }>): Error {
-  if (read.reason === "missing") {
-    return new Error(
-      `App Store Connect is not configured. Set ${read.missing.join(", ")} in the Vercel project (not in git). Create the key in App Store Connect → Users and Access → Integrations → App Store Connect API, with a read role such as Developer or Sales.`,
-    );
-  }
-  if (read.reason === "invalid") {
-    return new Error(
-      "App Store Connect is not configured. ASC_PRIVATE_KEY is not a P-256 .p8 private key (the PEM, including BEGIN PRIVATE KEY).",
-    );
-  }
-  const unexpected: never = read;
-  return new Error(`App Store Connect is not configured (${JSON.stringify(unexpected)}).`);
-}
-
 /** A path on api.appstoreconnect.apple.com that this gateway is willing to GET. */
 export function ascPath(value: string): string {
   const trimmed = value.trim();
@@ -177,17 +218,7 @@ function appleMessage(status: number, body: unknown): string {
 
 async function ascGet(path: string): Promise<Page> {
   const safe = ascPath(path);
-  const env = readAscEnv();
-  if (!env.ok) throw notConfigured(env);
-  let jwt: string;
-  try {
-    jwt = signAscJwt(env.material);
-  } catch (e) {
-    const detail = e instanceof Error ? e.message : "";
-    throw new Error(
-      `App Store Connect is not configured: the .p8 could not sign an ES256 token.${detail ? ` ${detail}` : ""}`,
-    );
-  }
+  const jwt = await ascBearer();
   let res: Response;
   try {
     res = await fetch(`${ASC_ORIGIN}${safe}`, {
@@ -215,7 +246,7 @@ async function ascGet(path: string): Promise<Page> {
   }
   if (res.status === 401 || res.status === 403) {
     throw new Error(
-      `App Store Connect refused the key (${res.status}). Check ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY, and that the key can read apps.`,
+      `App Store Connect refused the key (${res.status}). Check the vault entry's issuer id, key id and .p8, and that the key can read apps.`,
     );
   }
   if (res.status === 429) throw new Error("App Store Connect rate limited the request. Try again shortly.");

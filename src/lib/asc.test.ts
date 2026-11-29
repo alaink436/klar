@@ -1,17 +1,34 @@
 import { generateKeyPairSync } from "crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readAscEnv } from "./ascJwt";
-import { ascPath, customerReviews, listApps, listBuilds, projectMap, testFlight, appVersions } from "./asc";
+
+type Row = { id: string; label: string; provider: string; base_url: string | null; revoked_at: string | null };
+let vaultRows: Row[] = [];
+const proxyIds: string[] = [];
+vi.mock("./vault", () => ({
+  listSecrets: async () => vaultRows,
+  getForProxy: async (id: string) => {
+    proxyIds.push(id);
+    const row = vaultRows.find((r) => r.id === id && !r.revoked_at);
+    if (!row?.base_url) return null;
+    return { key: "vault-jwt", baseUrl: row.base_url, authHeader: "authorization", authScheme: "Bearer ", authIn: "header" as const };
+  },
+}));
+
+import { ascPath, customerReviews, listApps, listBuilds, pickAscVaultEntry, projectMap, testFlight, appVersions } from "./asc";
 
 const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const PEM = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+const APPLE: Row = {
+  id: "asc-1",
+  label: "App Store Connect API",
+  provider: "apple",
+  base_url: "https://api.appstoreconnect.apple.com",
+  revoked_at: null,
+};
 
 const fetchMock = vi.fn();
-const saved = {
-  issuer: process.env.ASC_ISSUER_ID,
-  key: process.env.ASC_KEY_ID,
-  p8: process.env.ASC_PRIVATE_KEY,
-};
+const savedSecretId = process.env.ASC_VAULT_SECRET_ID;
 
 function page(data: unknown[], included?: unknown[], next?: string) {
   return { data, included, links: next ? { next } : {} };
@@ -21,17 +38,40 @@ function app(id: string, name: string, bundleId: string) {
 }
 
 beforeEach(() => {
-  process.env.ASC_ISSUER_ID = "issuer-1";
-  process.env.ASC_KEY_ID = "KEYID12345";
-  process.env.ASC_PRIVATE_KEY = PEM.replace(/\n/g, "\\n");
+  vaultRows = [APPLE];
+  proxyIds.length = 0;
+  delete process.env.ASC_VAULT_SECRET_ID;
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
-  process.env.ASC_ISSUER_ID = saved.issuer;
-  process.env.ASC_KEY_ID = saved.key;
-  process.env.ASC_PRIVATE_KEY = saved.p8;
+  process.env.ASC_VAULT_SECRET_ID = savedSecretId;
   vi.unstubAllGlobals();
+});
+
+describe("pickAscVaultEntry", () => {
+  const row = (over: Partial<Row>): Row => ({ ...APPLE, ...over });
+
+  it("selects the single live apple entry and ignores other providers", () => {
+    const chosen = pickAscVaultEntry([
+      row({ id: "gone", revoked_at: "2026-01-01" }),
+      row({ id: "other", provider: "openai", label: "OpenAI" }),
+      APPLE,
+    ]);
+    expect(chosen.id).toBe("asc-1");
+  });
+
+  it("uses ASC_VAULT_SECRET_ID when several entries match", () => {
+    const second = row({ id: "asc-2", label: "App Store Connect old" });
+    expect(() => pickAscVaultEntry([APPLE, second])).toThrow(/ASC_VAULT_SECRET_ID/);
+    expect(() => pickAscVaultEntry([APPLE, second])).toThrow(/App Store Connect API/);
+    expect(pickAscVaultEntry([APPLE, second], "asc-2").id).toBe("asc-2");
+  });
+
+  it("says not configured when the apple entry has no App Store base URL", () => {
+    expect(() => pickAscVaultEntry([row({ base_url: null })])).toThrow(/not configured/);
+    expect(() => pickAscVaultEntry([row({ base_url: null })])).toThrow(/api.appstoreconnect.apple.com/);
+  });
 });
 
 describe("readAscEnv", () => {
@@ -63,19 +103,16 @@ describe("asc tools against a mocked App Store Connect", () => {
     expect(url).toBe("https://api.appstoreconnect.apple.com/v1/apps?limit=200");
     expect(init.method).toBe("GET");
     expect(init.redirect).toBe("manual");
-    const token = String(init.headers.Authorization).replace(/^Bearer /, "");
-    expect(token.split(".")).toHaveLength(3);
-    const header = JSON.parse(Buffer.from(token.split(".")[0], "base64url").toString());
-    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
-    expect(header).toMatchObject({ alg: "ES256", kid: "KEYID12345" });
-    expect(payload).toMatchObject({ iss: "issuer-1", aud: "appstoreconnect-v1" });
+    expect(init.headers.Authorization).toBe("Bearer vault-jwt");
+    expect(proxyIds).toEqual(["asc-1", "asc-1"]);
     expect(JSON.stringify(init)).not.toContain("BEGIN PRIVATE KEY");
+    expect(JSON.stringify(init)).not.toContain(PEM.slice(0, 30));
   });
 
-  it("returns a not-configured error and does not call Apple when a variable is missing", async () => {
-    delete process.env.ASC_PRIVATE_KEY;
+  it("returns a not-configured error and does not call Apple when the vault has no App Store entry", async () => {
+    vaultRows = [];
     await expect(listApps()).rejects.toThrow(/not configured/);
-    await expect(listApps()).rejects.toThrow(/ASC_PRIVATE_KEY/);
+    await expect(listApps()).rejects.toThrow(/App Store Connect \(\.p8\)/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

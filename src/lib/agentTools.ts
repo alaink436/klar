@@ -1,7 +1,8 @@
 // SERVER ONLY. Tools of the agent gateway (/api/agent/mcp): search the Brain-Index,
 // hand a task to Claude, and the read-only App Store Connect tools. Provider keys
 // for the brain come from the vault and never leave this file. App Store Connect
-// reads ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY.
+// uses the vault entry with provider "apple" (preset "App Store Connect (.p8)");
+// getForProxy mints the JWT. The caller does not need vault:use.
 import { randomBytes } from "crypto";
 import type { AgentTool } from "./agentMcp";
 import { ASC_TOOLS } from "./asc";
