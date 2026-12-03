@@ -11,6 +11,13 @@
 // purchases run through RevenueCat, and push notifications need a device token.
 //
 // Structure mirrors src/app/basalt/privacy/page.tsx.
+//
+// 2026-12-03: the app becomes Couchlings (same bundle) with version 1.3.0.
+// Two additions: crash reports (@sentry/react-native to our own GlitchTip on
+// the Hetzner VPS in Germany, glitchtip.getklar.org, project anime-vault; no
+// account, no PII, console breadcrumbs dropped, query strings cut), and the
+// shared room (invite code, members see each other's display name, pet and
+// care log). Must be live before build 18 reaches review.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -22,7 +29,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const AS_OF = "23 September 2026";
+const AS_OF = "3 December 2026";
 const CONTACT = "help.klar@gmail.com";
 
 export default function AnimeVaultPrivacyPage() {
@@ -30,7 +37,7 @@ export default function AnimeVaultPrivacyPage() {
     <main className="min-h-screen relative z-10 px-4 sm:px-8 py-16 sm:py-24" style={{ color: "var(--fg)" }}>
       <article className="max-w-3xl mx-auto" style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}>
         <div className="label mb-3" style={{ color: "var(--fg-3)" }}>
-          Anime Vault · Privacy · as of {AS_OF}
+          Couchlings (formerly Anime Vault) · Privacy · as of {AS_OF}
         </div>
 
         <h1
@@ -41,7 +48,8 @@ export default function AnimeVaultPrivacyPage() {
         </h1>
 
         <p className="t-body-lg" style={{ color: "var(--fg-2)", marginBottom: 12 }}>
-          Anime Vault keeps track of the anime you are watching. We do not show
+          Couchlings, formerly Anime Vault, keeps track of the anime you are
+          watching, with a pixel pet on the couch next to you. We do not show
           ads, we do not track you across apps or websites, and we never sell
           your data.
         </p>
@@ -91,6 +99,13 @@ export default function AnimeVaultPrivacyPage() {
             for training.
           </p>
           <p>
+            <b>Crash reports.</b> If the app crashes, a technical report (the
+            error and where in the code it happened, device model, system
+            version, app version) goes to our own crash server in Germany. It
+            carries no account, email address or IP address and is used to fix
+            bugs and nothing else.
+          </p>
+          <p>
             <b>Anonymised usage statistics.</b> Counts such as how often a screen
             is opened, without personal attribution and not linked to your
             account.
@@ -105,6 +120,13 @@ export default function AnimeVaultPrivacyPage() {
             friendships and the list of people you blocked are stored too; a
             block is visible to nobody but you. An avatar you upload is stored as
             a file under your account. Deleting your account removes all of it.
+          </p>
+          <p>
+            <b>The shared room.</b> If you invite someone with a code, or join a
+            room with someone else&apos;s code, the people in that room see each
+            other&apos;s display name, pet and what was done for the pets, such
+            as feeding. An invite code is valid for 24 hours and works once.
+            Leaving the room or deleting your account removes you from it.
           </p>
         </Section>
 
@@ -148,7 +170,8 @@ export default function AnimeVaultPrivacyPage() {
             subscription entitlements. <b>Apple</b> and <b>Google</b> for
             payments and for delivering notifications. <b>AniList</b> and the{" "}
             <b>Jikan</b> API for anime metadata. <b>Anthropic</b> to read anime
-            titles from a photo when you import a list. These providers process data on
+            titles from a photo when you import a list. <b>Hetzner</b> in Germany
+            hosts our own crash report server. These providers process data on
             our behalf under data processing agreements.
           </p>
         </Section>
