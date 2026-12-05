@@ -227,6 +227,13 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
   // a status_url on the same host, polled through this entry
   // (`requests/<id>/status`). Docs: docs.higgsfield.ai/docs/authentication.
   { id: "higgsfield", label: "Higgsfield", category: "KI / LLM", provider: "higgsfield", baseUrl: "https://api.higgsfield.ai", authHeader: "authorization", authScheme: "Key ", keyExample: { de: "KEY_ID:SECRET aus console.higgsfield.ai, mit Doppelpunkt", en: "KEY_ID:SECRET from console.higgsfield.ai, joined by a colon" }, labelExample: "Higgsfield API" },
+  // Juice (tryjuice.ai), a design model: a prompt becomes one self-contained
+  // HTML page with its own hosted images. Queued like Higgsfield: POST
+  // `generations`, poll `generations/<id>`, fetch `generations/<id>/html`.
+  // Keys from tryjuice.ai/platform/dashboard/keys, shown once. One account per
+  // company, so one entry each; the provider tells them apart for agents.
+  { id: "juice-klar", label: "Juice (Klar Studios)", category: "KI / LLM", provider: "juice-klar", baseUrl: "https://api.tryjuice.ai/v1", authHeader: "authorization", authScheme: "Bearer ", keyExample: "ms_live_…", labelExample: "Juice Klar Studios" },
+  { id: "juice-ourapps", label: "Juice (OurApps LLC)", category: "KI / LLM", provider: "juice-ourapps", baseUrl: "https://api.tryjuice.ai/v1", authHeader: "authorization", authScheme: "Bearer ", keyExample: "ms_live_…", labelExample: "Juice OurApps" },
   // Datenbank
   { id: "supabase", label: "Supabase (Service Role)", category: "Datenbank", provider: "supabase", baseUrl: "", authHeader: "authorization", authScheme: "Bearer ", keyExample: "eyJ… (JWT) / sb_secret_…", labelExample: "Supabase Service Role" },
   // RevenueCat
