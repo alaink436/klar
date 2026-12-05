@@ -274,6 +274,11 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
   // only needs brain:read; the .p8 never goes to the agent.
   { id: "appstore", label: "App Store Connect (.p8)", category: "Mobile / Stores", provider: "apple", baseUrl: "https://api.appstoreconnect.apple.com", authHeader: "authorization", authScheme: "Bearer ", keyKind: "asc", keyExample: "-----BEGIN PRIVATE KEY----- (.p8)", labelExample: "App Store Connect API" },
   { id: "expo", label: "Expo / EAS", category: "Mobile / Stores", provider: "expo", baseUrl: "https://api.expo.dev", authHeader: "authorization", authScheme: "Bearer ", keyExample: { de: "Expo Access-Token", en: "Expo access token" }, labelExample: "Expo EAS" },
+  // Sonar (trysonar.app): App Store and Google Play ASO, keyword difficulty and
+  // popularity, app search and lookup, rank tracking. Paths under `api/v1`
+  // (`keywords/metrics`, `apps/search`, `apps/lookup`); prepaid credits, so a
+  // keyword call costs money. Key from trysonar.app/developers.
+  { id: "sonar", label: "Sonar (ASO)", category: "Mobile / Stores", provider: "sonar", baseUrl: "https://trysonar.app/api/v1", authHeader: "authorization", authScheme: "Bearer ", keyExample: "aso_…", labelExample: "Sonar ASO" },
   // Superwall (paywalls and subscriptions) for OurApps LLC, Vincent's
   // organization, where OurWipe lives. The ORGANIZATION key from Settings ›
   // API Keys drives the REST API (`v2/projects`, `v2/products`,
