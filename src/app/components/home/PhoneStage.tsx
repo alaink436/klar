@@ -45,14 +45,14 @@ export default function PhoneStage({ apps }: { apps: StageApp[] }) {
     return () => window.removeEventListener("klar:beam", on);
   }, []);
 
-  // the next app's tiles, at the size they are drawn (not the 660px files),
-  // once the first paint is done
+  // the next app's tiles, once the first paint is done. The files are already
+  // the size on screen, so this fetches that file and not a full-width copy.
   useEffect(() => {
     if (!model) return;
     const next = apps[(active + 1) % apps.length];
     next.shots.forEach((src) => {
       const img = new window.Image();
-      img.src = `/_next/image?url=${encodeURIComponent(src)}&w=256&q=75`;
+      img.src = src;
     });
   }, [active, apps, model]);
 
@@ -96,7 +96,7 @@ export default function PhoneStage({ apps }: { apps: StageApp[] }) {
             alt=""
             width={660}
             height={1434}
-            sizes="130px"
+            unoptimized
             className={`${leaving ? "home-pop-out" : "home-pop"} h-auto min-w-0 max-w-[130px] flex-1 rounded-[14px] shadow-[0_18px_40px_-22px_rgba(0,0,0,0.4)] ${i >= 3 ? "hidden sm:block" : ""}`}
             style={{ animationDelay: `${i * (leaving ? 30 : 60)}ms` }}
           />

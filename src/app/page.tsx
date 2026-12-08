@@ -10,6 +10,7 @@ import Film from "./components/home/Film";
 import Site, { SUPPORT_EMAIL } from "./components/home/Site";
 import GlassTitle from "./components/home/GlassTitle";
 import PhoneStage from "./components/home/PhoneStage";
+import ShotGrid from "./components/home/ShotGrid";
 
 // getklar.org's front page: consults first, then the apps (since 2026-11-23; from
 // 2026-10-01 it was the apps only, and 10-14 to 11-23 also the creator sign-up).
@@ -187,19 +188,10 @@ function AppCard({ app, index }: { app: App; index: number }) {
       </div>
 
       {app.shots > 0 && (
-        <div className="mt-5 grid h-[clamp(170px,21vw,260px)] grid-cols-3 gap-2 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] md:mt-4 md:grid-cols-5 md:gap-3">
-          {Array.from({ length: Math.min(app.shots, 5) }, (_, i) => (
-            <Image
-              key={i}
-              src={shot(app.id, i + 1)}
-              alt={`${app.name} screenshot ${i + 1}`}
-              width={660}
-              height={1434}
-              sizes="(min-width: 768px) 200px, 30vw"
-              className={`h-auto w-full rounded-[16px] ${i >= 3 ? "hidden md:block" : ""}`}
-            />
-          ))}
-        </div>
+        <ShotGrid
+          name={app.name}
+          shots={Array.from({ length: Math.min(app.shots, 5) }, (_, i) => shot(app.id, i + 1))}
+        />
       )}
     </article>
   );
