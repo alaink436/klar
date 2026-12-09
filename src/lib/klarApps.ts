@@ -147,7 +147,7 @@ export const KLAR_APPS: KlarAppMeta[] = [
     slug: "wavelength",
     name: "Basalt",
     // The slug stays historical, the icon does not: this is Basalt's own.
-    icon: "/icons/basalt-v3.webp",
+    icon: "/icons/basalt-v4.webp", // store icon, iTunes artworkUrl512, 2026-12-08
     status: "LIVE",
     release: "v2.3.0",
     appStoreUrl: "https://apps.apple.com/app/id6762440839",
