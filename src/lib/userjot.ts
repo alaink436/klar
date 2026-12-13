@@ -56,6 +56,14 @@ export const USERJOT_APPS: UserjotApp[] = [
     supabaseUrl: "https://xnalthywhcbgyhawqxlh.supabase.co",
     publishableKey: "sb_publishable_mbtFLS6qx_xpeLD9HMMNJQ_1vegCuFf",
   },
+  {
+    // The app formerly called Anime Vault (same bundle, same Supabase).
+    slug: "couchlings",
+    name: "Couchlings",
+    boardSlug: "couchlings",
+    supabaseUrl: "https://cmhxvhmxansithjjajld.supabase.co",
+    publishableKey: "sb_publishable_2rkllzZcaBGiCVRWXsG1jA_Ovl9dX5t",
+  },
 ];
 
 /**
