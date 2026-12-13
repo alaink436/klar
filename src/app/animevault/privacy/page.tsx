@@ -18,6 +18,9 @@
 // account, no PII, console breadcrumbs dropped, query strings cut), and the
 // shared room (invite code, members see each other's display name, pet and
 // care log). Must be live before build 18 reaches review.
+//
+// 2026-12-13: the wish board. The settings open klarstudios.userjot.com/board/
+// couchlings, signed in with the account id only (no email, no name).
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,7 +32,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const AS_OF = "3 December 2026";
+const AS_OF = "13 December 2026";
 const CONTACT = "help.klar@gmail.com";
 
 export default function AnimeVaultPrivacyPage() {
@@ -106,6 +109,12 @@ export default function AnimeVaultPrivacyPage() {
             bugs and nothing else.
           </p>
           <p>
+            <b>Wish board.</b> If you open the wish board from the settings, you
+            are signed in there with your account id, without your email
+            address. Wishes, votes and comments you post there are visible to
+            other people.
+          </p>
+          <p>
             <b>Anonymised usage statistics.</b> Counts such as how often a screen
             is opened, without personal attribution and not linked to your
             account.
@@ -171,7 +180,8 @@ export default function AnimeVaultPrivacyPage() {
             payments and for delivering notifications. <b>AniList</b> and the{" "}
             <b>Jikan</b> API for anime metadata. <b>Anthropic</b> to read anime
             titles from a photo when you import a list. <b>Hetzner</b> in Germany
-            hosts our own crash report server. These providers process data on
+            hosts our own crash report server. <b>UserJot</b> runs the wish
+            board. These providers process data on
             our behalf under data processing agreements.
           </p>
         </Section>
