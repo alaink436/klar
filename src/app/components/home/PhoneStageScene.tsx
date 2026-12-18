@@ -247,4 +247,3 @@ export default function PhoneStageScene({ apps, active, onReady, run }: { apps: 
   );
 }
 
-useGLTF.preload(PHONE);

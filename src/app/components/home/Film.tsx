@@ -24,6 +24,10 @@ export default function Film({ wide, tall, label, className = "" }: Props) {
   const [src, setSrc] = useState<string | null>(null);
   const [ios, setIos] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The mp4s are 0.3–2.5 MB each and there are six on the page. The still is
+  // the poster; the video itself waits until the card is near the viewport.
+  const [near, setNear] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -39,6 +43,19 @@ export default function Film({ wide, tall, label, className = "" }: Props) {
   }, [wide, tall]);
 
   useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setNear(true);
+      },
+      { rootMargin: "240px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
     const v = video.current;
     if (!v) return;
     const io = new IntersectionObserver(
@@ -47,25 +64,35 @@ export default function Film({ wide, tall, label, className = "" }: Props) {
     );
     io.observe(v);
     return () => io.disconnect();
-  }, [src]);
+  }, [src, near]);
 
   return (
-    <div className={`overflow-hidden ${className}`}>
-      {src && ios && (
+    <div ref={box} className={`relative overflow-hidden ${className}`}>
+      {src && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`${src}.jpg`}
+          alt={label}
+          loading="lazy"
+          fetchPriority="low"
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+        />
+      )}
+      {src && near && ios && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={src}
           src={failed ? `${src}.jpg` : `${src}.mp4`}
-          alt={label}
+          alt=""
           onError={() => setFailed(true)}
-          className="pointer-events-none h-full w-full select-none object-cover"
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
         />
       )}
-      {src && !ios && (
+      {src && near && !ios && (
         <video
           ref={video}
           key={src}
-          className="pointer-events-none h-full w-full object-cover"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
           src={`${src}.mp4`}
           poster={`${src}.jpg`}
           muted

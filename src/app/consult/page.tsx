@@ -9,7 +9,7 @@ import ProjectForm from "./ProjectForm";
 // getklar.org/consult (Alain, 2026-11-23: "Mach dann bitte lieber ein Consult-Page",
 // "Das sollte auch noch etwas validität dazu geben"). Who Alain is, what he helps with,
 // the apps as proof, how it starts. People land here from the Klar TikTok posts.
-// User numbers as on the front page (klar_app_stats() per app, measured 2026-11-23).
+// User numbers as on the front page (RevenueCat active users, last 28 days, 2026-12-08).
 // Booking since 2026-11-24: times first (/consult/book), then cal.com, then the CHF 99 RevenueCat checkout (via /consult/pay).
 
 export const metadata: Metadata = {
@@ -33,11 +33,11 @@ const HELP = [
 ];
 
 const PROOF = [
-  { slug: "wavelength", name: "Basalt", users: "900+ users" },
-  { slug: "anime-vault", name: "Anime Vault", users: "240+ users" },
-  { slug: "myloo", name: "Pocketmate", users: "180+ users" },
-  { slug: "kelva", name: "Kelva", users: "130+ users" },
-  { slug: "yarn-stash", name: "My Yarn Stash", users: "110+ users" },
+  { slug: "wavelength", name: "Basalt", users: "1,100+ monthly users" },
+  { slug: "anime-vault", name: "Anime Vault", users: "140+ monthly users" },
+  { slug: "myloo", name: "Pocketmate", users: "130+ monthly users" },
+  { slug: "kelva", name: "Kelva", users: "420+ monthly users" },
+  { slug: "yarn-stash", name: "My Yarn Stash", users: "80+ monthly users" },
 ];
 
 const STEPS = [
@@ -66,7 +66,7 @@ export default function Consult() {
                 front page's words. */}
             <GlassTitle as="h1" left lines={["Consults &", "Collaborations."]} className="mt-6 aspect-[3.4/1] w-full max-w-[1100px]" />
             <p className="mt-10 max-w-[40ch] text-[clamp(18px,1.6vw,23px)] leading-[1.3] tracking-[-0.015em] text-[var(--ink-2)]">
-              I&apos;m Alain. I build and run six apps on my own from Switzerland, with 1,600+ users on iPhone and
+              I&apos;m Alain. I build and run six apps on my own from Switzerland, with 1,900+ monthly users on iPhone and
               Android. Each has its own store page, paywall and daily TikTok posts, all made with a system of AI agents
               I built myself. I can help you ship yours.
             </p>

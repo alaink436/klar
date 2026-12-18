@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState } from "react";
 import { preload } from "react-dom";
+import useAfterPaint from "./useAfterPaint";
 import useOnScreen from "./useOnScreen";
 
 // A glass headline (the hero's h1, the consults h2). The words stay real text
@@ -31,6 +32,7 @@ export default function GlassTitle({
   preload(FONT, { as: "fetch", crossOrigin: "anonymous" });
   const box = useRef<HTMLDivElement>(null);
   const run = useOnScreen(box);
+  const start = useAfterPaint();
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
 
@@ -39,7 +41,7 @@ export default function GlassTitle({
       <Tag className="sr-only">{lines.join(" ")}</Tag>
       {/* the canvas reaches past the box so tilt and bevels are not cut (left-aligned it ran flush with the column and the turned "C" was cut off, Alain 2026-11-04) */}
       <div aria-hidden="true" className={`absolute transition-opacity duration-700 ${left ? "inset-x-[-6%] inset-y-[-14%]" : "inset-[-6%]"} ${ready ? "" : "opacity-0"}`}>
-        <Scene lines={lines} left={left} onReady={onReady} run={run} />
+        {start && <Scene lines={lines} left={left} onReady={onReady} run={run} />}
       </div>
     </div>
   );

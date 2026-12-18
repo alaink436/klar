@@ -10,6 +10,7 @@ import Film from "./components/home/Film";
 import Site, { SUPPORT_EMAIL } from "./components/home/Site";
 import GlassTitle from "./components/home/GlassTitle";
 import PhoneStage from "./components/home/PhoneStage";
+import ShotGrid from "./components/home/ShotGrid";
 
 // getklar.org's front page: consults first, then the apps (since 2026-11-23; from
 // 2026-10-01 it was the apps only, and 10-14 to 11-23 also the creator sign-up).
@@ -57,19 +58,20 @@ const shot = (id: string, n: number) => `/home/shots/${id}/${String(n).padStart(
 const film = (name: string) => `/home/films/${name}`;
 
 // Order and the two not to promote: Alain, 2026-10-14.
-// `users`: signed-up users from klar_app_stats() in each app's database, rounded
-// down, measured 2026-11-23 (Basalt 903, Anime Vault 248, Pocketmate 186, Kelva 133,
-// My Yarn Stash 114, Learnbound 30). Below 100 it reads "Under 100 users" (Alain:
-// "bei den Apps welche noch nicht so klappen einfach ein unter 100").
+// `users`: RevenueCat "Active Users, last 28 days", rounded down to tens and
+// labelled monthly users (Alain, 2026-12-08). Read 2026-12-08: Basalt 1101,
+// Kelva 428, Pocketmate 132, Learnbound 33, My Yarn Stash 83, Anime Vault 145.
+// Until then the page showed signed-up users from klar_app_stats(), measured
+// 2026-11-23, not downloads and not lifetime.
 // Kelva since its relaunch as a 64-day grid: line, five store screenshots and a
-// film panned over them from the en-US store set of 2026-11-05.
+// film panned over them from the en-US store set of 2026-11-05. The line stays.
 const APPS: App[] = [
-  { id: "basalt", name: "Basalt", kind: "Weekly habits", line: "Write down what you want to follow through on, then tick it off on the home screen.", ...fromRegistry("wavelength"), film: { wide: film("basalt-wide") }, shots: 5, users: "900+ users" },
-  { id: "kelva", name: "Kelva", kind: "64-day grid", line: "One goal, 64 small steps, one a day. Bring your girls.", ...fromRegistry("kelva"), film: { wide: film("kelva-wide"), tall: film("kelva-tall") }, shots: 5, users: "130+ users" },
-  { id: "pocketmate", name: "Pocketmate", kind: "Couple widget", line: "A home-screen widget for two people who like each other.", ...fromRegistry("myloo"), film: { wide: film("pocketmate-tall") }, shots: 5, users: "180+ users" },
-  { id: "learnbound", name: "Learnbound", kind: "Put your phone in the box", line: "Set a box on your desk and put your phone in. Only the time it stays there counts as study time.", ...fromRegistry("learnbound"), icon: "/learnbound/icon-v2.webp", film: { wide: film("learnbound-wide"), tall: film("learnbound-tall") }, shots: 4, users: "Under 100 users" },
-  { id: "yarnstash", name: "My Yarn Stash", kind: "Row counter", line: "A row counter built for the moment your hands are full.", ...fromRegistry("yarn-stash"), film: { wide: film("yarnstash-wide"), tall: film("yarnstash-tall") }, shots: 4, users: "110+ users" },
-  { id: "animevault", name: "Anime Vault", kind: "Tracker & list", line: "Talk about anime, keep your list and never miss an episode.", ...fromRegistry("anime-vault"), film: { wide: film("animevault-wide"), tall: film("animevault-tall") }, shots: 4, users: "240+ users" },
+  { id: "basalt", name: "Basalt", kind: "Weekly habits", line: "Write down what you want to follow through on, then tick it off on the home screen.", ...fromRegistry("wavelength"), film: { wide: film("basalt-wide") }, shots: 5, users: "1,100+ monthly users" },
+  { id: "kelva", name: "Kelva", kind: "64-day grid", line: "One goal, 64 small steps, one a day. Bring your girls.", ...fromRegistry("kelva"), film: { wide: film("kelva-wide"), tall: film("kelva-tall") }, shots: 5, users: "420+ monthly users" },
+  { id: "pocketmate", name: "Pocketmate", kind: "Couple widget", line: "A home-screen widget for two people who like each other.", ...fromRegistry("myloo"), film: { wide: film("pocketmate-tall") }, shots: 5, users: "130+ monthly users" },
+  { id: "learnbound", name: "Learnbound", kind: "Put your phone in the box", line: "Set a box on your desk and put your phone in. Only the time it stays there counts as study time.", ...fromRegistry("learnbound"), film: { wide: film("learnbound-wide"), tall: film("learnbound-tall") }, shots: 4, users: "30+ monthly users" },
+  { id: "yarnstash", name: "My Yarn Stash", kind: "Row counter", line: "A row counter built for the moment your hands are full.", ...fromRegistry("yarn-stash"), film: { wide: film("yarnstash-wide"), tall: film("yarnstash-tall") }, shots: 4, users: "80+ monthly users" },
+  { id: "animevault", name: "Anime Vault", kind: "Tracker & list", line: "Talk about anime, keep your list and never miss an episode.", ...fromRegistry("anime-vault"), film: { wide: film("animevault-wide"), tall: film("animevault-tall") }, shots: 4, users: "140+ monthly users" },
 ];
 
 // The creator section ("Post about Basalt. Get paid.") left the page on 2026-11-23
@@ -186,20 +188,10 @@ function AppCard({ app, index }: { app: App; index: number }) {
       </div>
 
       {app.shots > 0 && (
-        <div className="mt-5 grid h-[clamp(170px,21vw,260px)] grid-cols-3 gap-2 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] md:mt-4 md:grid-cols-5 md:gap-3">
-          {Array.from({ length: Math.min(app.shots, 5) }, (_, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={i}
-              src={shot(app.id, i + 1)}
-              alt={`${app.name} screenshot ${i + 1}`}
-              width={660}
-              height={1434}
-              loading="lazy"
-              className={`h-auto w-full rounded-[16px] ${i >= 3 ? "hidden md:block" : ""}`}
-            />
-          ))}
-        </div>
+        <ShotGrid
+          name={app.name}
+          shots={Array.from({ length: Math.min(app.shots, 5) }, (_, i) => shot(app.id, i + 1))}
+        />
       )}
     </article>
   );
@@ -223,7 +215,7 @@ export default function Home() {
               <BeamPill apps={APPS.map(({ name, icon }) => ({ name, icon }))} />
             </div>
             {/* Consults right in the hero (Alain, 2026-11-23: "das Consult und Collab
-                bitte etwas höher"); 1,600+ is the sum of the users in APPS. */}
+                bitte etwas höher"); 1,900+ is the sum of the monthly users in APPS. */}
             <div className="mt-8 flex flex-col items-center gap-3">
               <Link
                 href="/consult"
@@ -232,7 +224,7 @@ export default function Home() {
                 Book a consult
               </Link>
               <p className="text-[13px] font-medium tracking-[-0.005em] text-[var(--ink-3)]">
-                Six apps, 1,600+ users, built by one person.
+                Six apps, 1,900+ monthly users, built by one person.
               </p>
             </div>
           </div>

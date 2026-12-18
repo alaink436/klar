@@ -20,6 +20,10 @@ const spaceGrotesk = localFont({
   weight: "400 700",
   variable: "--font-display",
   display: "swap",
+  // The homepage paints in Inter Tight (.home). These four faces are for the
+  // other pages. A preload on `/` fetches them at high priority before the
+  // first paint, ahead of the font the page actually uses.
+  preload: false,
 });
 
 /* Editorial: Fraunces — high-contrast old-style serif with optical sizing
@@ -32,6 +36,7 @@ const fraunces = localFont({
   variable: "--font-editorial",
   display: "swap",
   adjustFontFallback: "Times New Roman",
+  preload: false,
 });
 
 /* Body: Manrope (geometric sans, not banned) */
@@ -40,6 +45,7 @@ const manrope = localFont({
   weight: "300 700",
   variable: "--font-body",
   display: "swap",
+  preload: false,
 });
 
 /* Mono labels + tech indicators */
@@ -48,6 +54,7 @@ const jetbrains = localFont({
   weight: "400 600",
   variable: "--font-mono",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
