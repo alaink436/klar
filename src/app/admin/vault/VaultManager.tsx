@@ -293,6 +293,11 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
   // scopes and project access are set when it is created. The public SDK key
   // belongs in the app as a build variable, not here.
   { id: "superwall", label: "Superwall (OurApps LLC)", category: "Mobile / Stores", provider: "superwall", baseUrl: "https://api.superwall.com", authHeader: "authorization", authScheme: "Bearer ", keyExample: { de: "Organisations-API-Key aus Settings › API Keys", en: "Organization API key from Settings › API Keys" }, labelExample: "Superwall OurApps LLC" },
+  // Telnyx (phone numbers, SMS, calls, fax) for OurApps LLC: FaxAI and Second
+  // Number. V2 API key as a Bearer token. base_url stops before the version, so
+  // paths start with `v2/` (`v2/balance`, `v2/phone_numbers`,
+  // `v2/messaging_profiles`). Buying numbers and sending cost real money.
+  { id: "telnyx", label: "Telnyx (OurApps LLC)", category: "Infrastruktur", provider: "telnyx", baseUrl: "https://api.telnyx.com", authHeader: "authorization", authScheme: "Bearer ", keyExample: "KEY…", labelExample: "Telnyx OurApps LLC" },
   // Roblox Open Cloud: one user-owned key for every Roblox project, created on
   // create.roblox.com/dashboard/credentials with `assets` (Read + Write) and
   // `universe-places` (Write), not restricted to one game. The raw key goes on
