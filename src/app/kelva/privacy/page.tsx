@@ -12,12 +12,12 @@
 //   - Meta (section 16): `services/meta.ts` and `modules/meta-activate-app`, plus
 //     RevenueCat's Conversions API with the ids of `collectDeviceIdentifiers()`.
 //
-// ⚠️ SECTION 14 IS NOT TRUE FOR BUILD 77: `app/first-run.tsx` sends the event
-// `onboarding_antworten` with the BMI, the kilos to her goal and all quiz answers
-// (body type, sleep, food). That has to leave the app before 1.7.0 is released.
+// Section 14: build 77 (TestFlight) still sent the BMI and all quiz answers with
+// `onboarding_antworten`. Out of the app since 926e4c36, held by
+// `check:privacy-claims`; 1.7.0 must be released from a later build.
 //
-// ⚠️ SECTION 21 promises consent before we collect more. Meta without a question
-// in the app does not keep that promise. Open, Alain decides.
+// Section 21 promises consent for health values only (Alain, 2026-12-25): Meta
+// starts without a question in the app, and that is decided.
 
 import type { Metadata } from "next";
 
@@ -381,10 +381,9 @@ export default function KelvaPrivacyPage() {
       <LegalSection n="21" title="Changes to this policy">
         <p>
           If what we process changes, this page changes with it and the date at
-          the top moves. Anything that widens what we collect, in particular
-          any value about your cycle leaving your device, or any other health
-          value leaving it beyond what this page names, is announced in the
-          app and asks for your consent before it happens, not after.
+          the top moves. If a value about your cycle, or any other health
+          value beyond what this page names, were ever to leave your device,
+          the app would ask for your consent before it happens, not after.
         </p>
       </LegalSection>
     </LegalPage>
