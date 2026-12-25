@@ -37,8 +37,8 @@ const KELVA: Landing = {
   filmLabel: "Kelva: today's list, the 64-field grid and the progress photos",
   filmHasIsland: true,
   screen: { src: "/kelva/screen-grid.webp", alt: "Kelva: your grid on day 38 of 64" },
-  privacy: "https://kelva.space/privacy",
-  terms: "https://kelva.space/terms",
+  privacy: "/kelva/privacy",
+  terms: "/kelva/terms",
   title: "Kelva · 64 Day Challenge",
   description: "A 64-day challenge on a grid: one goal, eight life areas, one new field a day, with your friends.",
 };

@@ -36,7 +36,7 @@ const ANIME_VAULT: Landing = {
   film: "/animevault/chrome",
   filmLabel: "Anime Vault: chrome shapes turning on black",
   screen: { src: "/animevault/screen-welcome.webp", alt: "Anime Vault welcome screen with poster wall" },
-  privacy: "/animevault/privacy",
+  privacy: "/couchlings/privacy",
   title: "Anime Vault · Tracker & list",
   description: "Talk about anime, keep your list and never miss an episode.",
 };

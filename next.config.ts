@@ -94,6 +94,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/focuscrew", destination: "/learnbound", permanent: true },
       { source: "/focuscrew/:path*", destination: "/learnbound/:path*", permanent: true },
+      // Anime Vault becomes Couchlings (2026-12-25). App Store Connect, Play and
+      // released builds still name the old legal address. The landing page stays
+      // at /animevault, so /couchlings leads there, for now (not permanent).
+      { source: "/animevault/privacy", destination: "/couchlings/privacy", permanent: true },
+      { source: "/animevault/terms", destination: "/couchlings/terms", permanent: true },
+      { source: "/couchlings", destination: "/animevault", permanent: false },
     ];
   },
   async headers() {

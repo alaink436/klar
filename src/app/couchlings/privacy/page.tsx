@@ -21,21 +21,27 @@
 //
 // 2026-12-13: the wish board. The settings open klarstudios.userjot.com/board/
 // couchlings, signed in with the account id only (no email, no name).
+//
+// 2026-12-25: moved from /animevault/privacy, which redirects here
+// (next.config.ts): App Store Connect and Play still name the old address.
+// Usage statistics corrected: the app runs PostHog and identifies the person by
+// account id after sign-in (app/_layout.tsx), the page said the opposite.
+// Guest accounts added; the forum exists only in versions before 1.3.0.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Anime Vault Privacy Policy · Klar",
+  title: "Couchlings Privacy Policy · Klar",
   description:
-    "How Anime Vault handles your data. No ads, no tracking, no selling of data. Your watchlist, your account, and nothing we do not need.",
+    "How Couchlings, formerly Anime Vault, handles your data. No ads, no tracking, no selling of data. Your watchlist, your account, and nothing we do not need.",
   robots: { index: true, follow: true },
 };
 
-const AS_OF = "13 December 2026";
+const AS_OF = "25 December 2026";
 const CONTACT = "help.klar@gmail.com";
 
-export default function AnimeVaultPrivacyPage() {
+export default function CouchlingsPrivacyPage() {
   return (
     <main className="min-h-screen relative z-10 px-4 sm:px-8 py-16 sm:py-24" style={{ color: "var(--fg)" }}>
       <article className="max-w-3xl mx-auto" style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}>
@@ -71,67 +77,63 @@ export default function AnimeVaultPrivacyPage() {
 
         <Section n="02" title="What we collect">
           <p>
-            <b>Account data.</b> Your email address, so you can sign in and keep
-            your watchlist across devices.
+            <b>Account data.</b>{" "}Your email address, so you can sign in and keep your watchlist across devices. From version 1.3.0 the app works without signing up: it then creates a guest account without a name or an email address, and you can turn it into a full account later.
           </p>
           <p>
-            <b>Your watchlist.</b> The anime you save, your ratings and how far
+            <b>Your watchlist.</b>{" "}The anime you save, your ratings and how far
             you have watched.
           </p>
           <p>
-            <b>Profile data.</b> A username, a display name and an avatar. All
+            <b>Profile data.</b>{" "}A username, a display name and an avatar. All
             three are optional and set by you.
           </p>
           <p>
-            <b>Purchase status.</b> Payments are processed by Apple or Google. We
+            <b>Purchase status.</b>{" "}Payments are processed by Apple or Google. We
             receive only the resulting entitlement status, active or not, through
             our subscription provider RevenueCat. We never receive your card or
             payment details.
           </p>
           <p>
-            <b>Notifications, if you allow them.</b> If you turn on reminders for
+            <b>Notifications, if you allow them.</b>{" "}If you turn on reminders for
             new episodes, your device gets a push token that we store with your
             account so we can send that notification. Turning notifications off
             in the system settings stops it.
           </p>
           <p>
-            <b>Photos you choose.</b> An image you attach to a forum post is
+            <b>Photos you choose.</b>{" "}An image you attach to a forum post is
             stored and shown with that post. A photo you take or pick to import a
             written list is sent once to our AI provider to read the titles off
             it, and is not stored afterwards, neither by us nor by the provider
             for training.
           </p>
           <p>
-            <b>Crash reports.</b> If the app crashes, a technical report (the
+            <b>Crash reports.</b>{" "}If the app crashes, a technical report (the
             error and where in the code it happened, device model, system
             version, app version) goes to our own crash server in Germany. It
             carries no account, email address or IP address and is used to fix
             bugs and nothing else.
           </p>
           <p>
-            <b>Wish board.</b> If you open the wish board from the settings, you
+            <b>Wish board.</b>{" "}If you open the wish board from the settings, you
             are signed in there with your account id, without your email
             address. Wishes, votes and comments you post there are visible to
             other people.
           </p>
           <p>
-            <b>Anonymised usage statistics.</b> Counts such as how often a screen
-            is opened, without personal attribution and not linked to your
-            account.
+            <b>Usage statistics.</b>{" "}The app reports to our analytics provider PostHog, in the European Union, which screens are opened, when the app is installed, updated, opened and closed, the steps of a purchase, and that it asked for a rating. With these come the device model, the system and app version, the screen size, the language and the time zone. These events are linked to your account ID, never to your name or email.
           </p>
         </Section>
 
         <Section n="03" title="The community part">
           <p>
-            The app has a forum and friends, and what you do there is visible to
-            other people by design. Posts, replies and votes are stored with your
+            Versions before 1.3.0 have a forum and friends, and what you do there is visible to other people by design. Posts, replies and votes are stored with your
             account and shown with your profile name and avatar. Friend requests,
             friendships and the list of people you blocked are stored too; a
             block is visible to nobody but you. An avatar you upload is stored as
             a file under your account. Deleting your account removes all of it.
           </p>
           <p>
-            <b>The shared room.</b> If you invite someone with a code, or join a
+            <b>The shared room.</b>{" "}If you invite someone with a code, or join a
             room with someone else&apos;s code, the people in that room see each
             other&apos;s display name, pet and what was done for the pets, such
             as feeding. An invite code is valid for 24 hours and works once.
@@ -166,7 +168,7 @@ export default function AnimeVaultPrivacyPage() {
             unlock and restore the paid features, and to understand how the app
             is used. Legal bases under the GDPR are the performance of our
             contract with you (Art. 6 para. 1 lit. b), our legitimate interest in
-            basic, privacy friendly statistics (Art. 6 para. 1 lit. f) and your
+            basic usage statistics (Art. 6 para. 1 lit. f) and your
             consent for optional features such as notifications (Art. 6 para. 1
             lit. a). The Swiss Data Protection Act (DSG) applies in parallel.
           </p>
@@ -174,13 +176,12 @@ export default function AnimeVaultPrivacyPage() {
 
         <Section n="07" title="Service providers">
           <p>
-            <b>Supabase</b> for account authentication and database hosting,
-            located in the European Union. <b>RevenueCat</b> for managing
-            subscription entitlements. <b>Apple</b> and <b>Google</b> for
-            payments and for delivering notifications. <b>AniList</b> and the{" "}
-            <b>Jikan</b> API for anime metadata. <b>Anthropic</b> to read anime
-            titles from a photo when you import a list. <b>Hetzner</b> in Germany
-            hosts our own crash report server. <b>UserJot</b> runs the wish
+            <b>Supabase</b>{" "}for account authentication and database hosting,
+            located in the European Union. <b>RevenueCat</b>{" "}for managing subscription entitlements. <b>PostHog</b>{" "}for usage statistics, located in the European Union. <b>Expo</b>{" "}for delivering notifications and app updates. <b>Apple</b>{" "}and <b>Google</b>{" "}for
+            payments and for delivering notifications. <b>AniList</b>{" "}and the{" "}
+            <b>Jikan</b>{" "}API for anime metadata. <b>Anthropic</b>{" "}to read anime
+            titles from a photo when you import a list. <b>Hetzner</b>{" "}in Germany
+            hosts our own crash report server. <b>UserJot</b>{" "}runs the wish
             board. These providers process data on
             our behalf under data processing agreements.
           </p>
@@ -191,7 +192,7 @@ export default function AnimeVaultPrivacyPage() {
             Account data, your watchlist and your profile are stored on Supabase
             servers in the European Union. We keep them for as long as your
             account exists. You can delete your account at any time in the app
-            settings, which removes your account, your watchlist, your profile, your posts and your friendships. Server logs are kept for at most 30 days.
+            settings, which removes your account, your watchlist, your profile, your posts and your friendships. Usage statistics that were already sent stay with PostHog, linked only to the account ID of an account that no longer exists. Server logs are kept for at most 30 days.
           </p>
         </Section>
 
@@ -219,7 +220,7 @@ export default function AnimeVaultPrivacyPage() {
 
         <Section n="11" title="Children">
           <p>
-            Anime Vault is intended for a general audience and is not directed to
+            Couchlings is intended for a general audience and is not directed to
             children. We do not knowingly collect personal data from children
             under 13, or under 16 in the European Union. If you believe a child
             has provided us with personal data, contact us and we will delete it.

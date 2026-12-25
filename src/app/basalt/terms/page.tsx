@@ -8,6 +8,10 @@
 // things a party game does not: it can shut apps on your phone through Apple's
 // Screen Time, and it can let one other person watch a routine.
 //
+// 2026-12-25: what is free follows `src/lib/pro-features.ts` in the app (one
+// routine free; more routines, locking apps and shortcuts are Pro), free periods
+// and first prices added, Android added, sharing marked as gone.
+//
 // Structure mirrors src/app/promillo/terms/page.tsx.
 
 import type { Metadata } from "next";
@@ -20,7 +24,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const AS_OF = "5 August 2026";
+const AS_OF = "25 December 2026";
 const CONTACT = "support@getklar.org";
 
 export default function BasaltTermsPage() {
@@ -59,25 +63,23 @@ export default function BasaltTermsPage() {
 
         <Section n="02" title="Free and paid">
           <p>
-            Writing a routine, ticking off your days, the home screen widget, the
-            reminder, and sharing a routine with one person are free and stay
-            free. What you pay for is enforcement: shutting apps and websites,
-            by hand or on a schedule.
+            One routine, ticking off your days, the home screen widget and the reminder are free. Basalt Pro adds more routines, shutting apps and websites, by hand or on a schedule, and the shortcuts. The app shows what Pro includes before you buy. If you had set up a lock before shutting apps became part of Pro, you keep that lock for free.
           </p>
           <p>
             A subscription renews automatically for the same period unless it is
             cancelled at least 24 hours before the end of the current period.
-            Your Apple ID is charged at confirmation of purchase and again on
-            each renewal. Prices are shown in the app before you buy, in your
-            local currency.
+            Your Apple ID or Google account is charged at confirmation of purchase and again on each renewal. Prices are shown in the app before you buy, in your local currency.
+          </p>
+          <p>
+            If the app offers you a free period or a lower first price, the
+            subscription turns into the regular plan at the price shown to you
+            unless you cancel at least 24 hours before that period ends.
           </p>
         </Section>
 
         <Section n="03" title="Cancellation">
           <p>
-            You manage and cancel a subscription in the App Store, under your
-            Apple ID subscription settings — not in Basalt, because Apple does
-            not give apps that control. Cancelling stops the next renewal; the
+            You manage and cancel a subscription in the store you bought it in, not in Basalt: on iPhone in the App Store, under your Apple ID subscription settings, on Android in Google Play, under Subscriptions. Cancelling stops the next renewal; the
             current period runs to its end. Deleting the app does not cancel a
             subscription.
           </p>
@@ -85,16 +87,12 @@ export default function BasaltTermsPage() {
 
         <Section n="04" title="What blocking is, and what it is not">
           <p>
-            Blocking uses Apple&apos;s Screen Time framework. It is a strong
-            deterrent, not a security control, and it is not a guarantee. Apple
-            decides what the framework can reach, iOS updates change its
-            behaviour, and a determined person can always turn it off in system
+            On iPhone, blocking uses Apple&apos;s Screen Time framework. On Android it uses the usage access and overlay permissions you grant. It is a strong deterrent, not a security control, and it is not a guarantee. Apple and Google decide what an app can reach, system updates change its behaviour, and a determined person can always turn it off in system
             settings. Do not rely on it as the only thing standing between you
             and something serious.
           </p>
           <p>
-            The app never learns which apps or websites you chose — that
-            selection stays on your device as an opaque Apple token. If your
+            Which apps you chose stays on your device: on iPhone as an opaque Apple token the app cannot read, on Android as a list stored on the phone only. If your
             subscription lapses, the app stops arming new blocks and releases the
             ones it set, so a lapsed subscription can never leave your own phone
             locked.
@@ -103,19 +101,14 @@ export default function BasaltTermsPage() {
 
         <Section n="05" title="Sharing a routine">
           <p>
-            You can let one person follow one routine. It is read-only: they see
-            which days you ticked off and cannot change anything, and the same is
-            true in reverse. Only share with someone you are content to show that
-            to. You can stop sharing at any time, which takes their access away
-            immediately. You are responsible for who you invite.
+            Earlier versions let one person follow a routine, or two people keep one together. The app no longer offers this. If you still have such a connection, the other person sees that routine and the days you ticked off, and it ends when you delete the routine or your account.
           </p>
         </Section>
 
         <Section n="06" title="Your content">
           <p>
             The routines you write are yours. We store them to run the service
-            and do not use them for anything else — not for advertising, not for
-            training, not for sale. You can delete everything at any time in the
+            and do not use them for anything else: not for advertising, not for training, not for sale. You can delete everything at any time in the
             app under Settings.
           </p>
         </Section>
