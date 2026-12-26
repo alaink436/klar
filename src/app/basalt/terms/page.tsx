@@ -12,6 +12,9 @@
 // routine free; more routines, locking apps and shortcuts are Pro), free periods
 // and first prices added, Android added, sharing marked as gone.
 //
+// 2026-12-26: new accounts from 2.8.0 need a subscription (`profiles.trial_only`); older ones keep
+// the free routine.
+//
 // Structure mirrors src/app/promillo/terms/page.tsx.
 
 import type { Metadata } from "next";
@@ -24,7 +27,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const AS_OF = "25 December 2026";
+const AS_OF = "26 December 2026";
 const CONTACT = "support@getklar.org";
 
 export default function BasaltTermsPage() {
@@ -63,7 +66,7 @@ export default function BasaltTermsPage() {
 
         <Section n="02" title="Free and paid">
           <p>
-            One routine, ticking off your days, the home screen widget and the reminder are free. Basalt Pro adds more routines, shutting apps and websites, by hand or on a schedule, and the shortcuts. The app shows what Pro includes before you buy. If you had set up a lock before shutting apps became part of Pro, you keep that lock for free.
+            Accounts created in Basalt 2.8.0 or later use the app with a subscription, Basalt Pro, which can start with a free trial for new subscribers. It includes your routines, the week, the home screen widget and the reminder, shutting apps, and the shortcuts. The app shows what Pro includes before you buy. Accounts created in earlier versions keep what was free: one routine, ticking off your days, the home screen widget and the reminder; Pro adds more routines, shutting apps and the shortcuts. If you had set up a lock before shutting apps became part of Pro, you keep that lock for free.
           </p>
           <p>
             A subscription renews automatically for the same period unless it is
