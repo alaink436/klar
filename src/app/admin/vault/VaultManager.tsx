@@ -200,6 +200,7 @@ interface ProviderPreset {
   keyKind?: "asc";
   keyExample: Localized;
   labelExample: Localized;
+  fillLabel?: boolean; // picking the preset writes labelExample into the label field
 }
 const PROVIDER_PRESETS: ProviderPreset[] = [
   // KI / LLM
@@ -240,7 +241,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
   { id: "revenuecat", label: "RevenueCat (Secret)", category: "RevenueCat", provider: "revenuecat", baseUrl: "https://api.revenuecat.com", authHeader: "authorization", authScheme: "Bearer ", keyExample: "sk_…", labelExample: "RevenueCat" },
   // One v2 secret key per RevenueCat project. The label tells the entries apart, the provider stays the same.
   ...["Chef", "Fax", "Foto", "Genetic", "Saga", "Wipe"].map((app): ProviderPreset => ({
-    id: `revenuecat-${app.toLowerCase()}`, label: `RevenueCat ${app}`, category: "RevenueCat", provider: "revenuecat", baseUrl: "https://api.revenuecat.com", authHeader: "authorization", authScheme: "Bearer ", keyExample: "sk_…", labelExample: `RevenueCat ${app}`,
+    id: `revenuecat-${app.toLowerCase()}`, label: `RevenueCat ${app}`, category: "RevenueCat", provider: "revenuecat", baseUrl: "https://api.revenuecat.com", authHeader: "authorization", authScheme: "Bearer ", keyExample: "sk_…", labelExample: `RevenueCat ${app}`, fillLabel: true,
   })),
   // Payment
   { id: "stripe", label: "Stripe", category: "Payment", provider: "stripe", baseUrl: "https://api.stripe.com", authHeader: "authorization", authScheme: "Bearer ", keyExample: "sk_live_…", labelExample: "Stripe Live" },
@@ -408,6 +409,7 @@ function KeyFields({
   optional?: boolean;
 }) {
   const t = tAdmin(lang);
+  const [label, setLabel] = useState("");
   const [category, setCategory] = useState("");
   const [provider, setProvider] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
@@ -437,6 +439,9 @@ function KeyFields({
     setPresetId(id);
     const p = PROVIDER_PRESETS.find((x) => x.id === id);
     if (!p) return;
+    // Never over a label typed by hand, only over an empty one or the last preset's.
+    const filled = preset?.fillLabel ? loc(preset.labelExample, lang) : "";
+    if (!label.trim() || label === filled) setLabel(p.fillLabel ? loc(p.labelExample, lang) : "");
     setProvider(p.provider);
     setBaseUrl(p.baseUrl);
     setAuthHeader(p.authHeader);
@@ -449,7 +454,14 @@ function KeyFields({
     <div className="grid grid-cols-2 gap-3.5">
       {includeMeta && (
         <>
-          <Field name="label" label={t.fieldLabel} required placeholder={t.eg(labelHint)} />
+          <Field
+            name="label"
+            label={t.fieldLabel}
+            required
+            placeholder={t.eg(labelHint)}
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+          />
           <Field
             name="category"
             label={t.fieldCategory}
