@@ -265,10 +265,10 @@ export default function KelvaPrivacyPage() {
 
       <LegalSection n="16" title="Our ads on Instagram and Facebook">
         <p>
-          There are no ads in Kelva. We do advertise Kelva on Instagram and Facebook, and we want to see which ads work. From version 1.7.0, the app on iPhone therefore contains software by <strong>Meta</strong>{" "}that reports two things: that the app was installed and that it was opened.
+          There are no ads in Kelva. We do advertise Kelva on Instagram and Facebook, and we want to see which ads work. From version 1.7.0, the app on iPhone therefore contains software by <strong>Meta</strong>{" "}that reports two things: that the app was installed and that it was opened. From version 1.7.1 it also reports that a trial or a subscription started, with the price and the currency.
         </p>
         <p>
-          When a trial or a subscription starts or renews, <strong>RevenueCat</strong>{" "}reports that to Meta, with the product, the price and the currency.
+          <strong>RevenueCat</strong>{" "}can also report to Meta that a trial or a subscription started, that a trial turned into a subscription, or that a subscription renewed, with the product, the price and the currency.
         </p>
         <p>
           So that Meta can match these reports to an ad, they carry a random identifier Meta&apos;s software creates on your device, the identifier Apple gives your device for our apps, your IP address, and technical details such as the device model, the system and the app version. Meta may process this data outside Switzerland and the EU, including in the USA, and under its own privacy policy.
