@@ -5,7 +5,9 @@
 // still link to it. Kept in step with `app/settings/privacy.tsx` in the app repo:
 // where the two differ, fix both.
 //
-// Checked against `feat/her75-klon` (1.7.0) on 2026-12-25. These claims are true
+// Checked against `feat/her75-klon` (1.7.0) on 2026-12-25, sections 4 and 5 against
+// 1.7.1 (82) on 2026-12-30: Apple Health and the cycle are out of the app there, and
+// stay named for versions up to 1.7.0, which still read them. These claims are true
 // because of how the app is built, and change in the same step as the code:
 //   - The cycle never leaves the device (sections 4, 5): no table holds it.
 //   - Friends get only what `constants/sharing.ts` publishes (section 6).
@@ -35,11 +37,11 @@ export default function KelvaPrivacyPage() {
     <LegalPage
       app="Kelva"
       kind="Privacy"
-      asOf="25 December 2026"
+      asOf="30 December 2026"
       contact="kelvasupport@gmail.com"
       intro={
         <>
-          This policy explains what Kelva collects, why, and the choices you have. Your cycle never leaves your device.
+          This policy explains what Kelva collects, why, and the choices you have.
         </>
       }
     >
@@ -74,37 +76,18 @@ export default function KelvaPrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection n="04" title="Your cycle, and Apple Health">
+      <LegalSection n="04" title="Health data in versions up to 1.7.0">
         <p>
-          If you allow it, Kelva reads one thing from Apple Health: your cycle.
-          It is used to show you where you are in your cycle and how regular it
-          has been, and it never changes a session. It is special-category
-          health data under Article 9 GDPR, and we treat it accordingly.
+          From version 1.7.1, Kelva does not connect to Apple Health and has no cycle view.
         </p>
         <p>
-          Without Apple Health the app still works. You can enter your cycle by
-          hand instead: when your last period started, how long your cycle and
-          your period usually last, and whether something like the pill or an
-          IUD shifts it. Or you leave the cycle view switched off.
-        </p>
-        <p>
-          We never write anything back to Apple Health. The app requests read
-          access only.
+          In versions up to 1.7.0 you could let Kelva read your cycle from Apple Health, or enter it by hand, to see where you are in it. Kelva only read, and never wrote anything back. This is special-category health data under Article 9 GDPR, and we treat it accordingly.
         </p>
       </LegalSection>
 
-      <LegalSection n="05" title="This data stays on your device">
+      <LegalSection n="05" title="That data stays on your device">
         <p>
-          Your cycle, whether Kelva reads it from Apple Health or you enter it
-          by hand, is stored and calculated on your iPhone only. It is not sent
-          to our server, not part of any backup we hold, and never shown to
-          your friends.
-        </p>
-        <p>
-          That is not a statement of intent but the current shape of the app:{" "}
-          <strong>nothing on our side receives or stores these values.</strong>{" "}
-          If that ever changes, this text changes with it, and it will cost you
-          a fresh, explicit consent.
+          Those details are stored and calculated on your iPhone only. They are not sent to our server, not part of any backup we hold, and never shown to your friends. After an update to version 1.7.1 they are no longer read or shown, and what is left goes with the app when you sign out or delete it.
         </p>
       </LegalSection>
 
@@ -116,7 +99,7 @@ export default function KelvaPrivacyPage() {
           <strong>Never your words or your photos</strong>: not your tasks, not your goal, not what a field of your grid says. Never whether your list was adjusted because you had your period or were ill, and never why: to your friends an adjusted day looks like any other.
         </p>
         <p>
-          Not your cycle, and not what, when or how heavy you trained. What much earlier versions also shared (your weeks, your run, your training week) the app deletes from the server once. With no challenge running, or while it is paused, the app shares nothing, and unlinking ends the access immediately. With no friend linked, nobody but you sees any of it.
+          Not what, when or how heavy you trained. What much earlier versions also shared (your weeks, your run, your training week) the app deletes from the server once. With no challenge running, or while it is paused, the app shares nothing, and unlinking ends the access immediately. With no friend linked, nobody but you sees any of it.
         </p>
         <p>
           <strong>Your invite link.</strong>{" "}When you share it, we create one fixed code for it that belongs to your account. Whoever opens the link or types in the code becomes your friend and sees what is described above.
@@ -242,7 +225,7 @@ export default function KelvaPrivacyPage() {
           or email. Neither carries health data, and that is enforced rather
           than hoped for: no report includes what the app printed to its own
           log, a report the app sends about an error it caught blanks any value
-          labelled as a health value, such as cycle or weight, and the copy on
+          labelled as a health value, such as weight, and the copy on
           our own server keeps only the path of a request and not its
           parameters.
         </p>
@@ -253,7 +236,7 @@ export default function KelvaPrivacyPage() {
           To see where the app works and where people get stuck, the app reports how it is used to <strong>PostHog</strong>, in its EU cloud: which screens you open, when the app is opened, sent to the background, installed or updated, the steps of the first run (with where you heard of Kelva and which programme or template you started from, never what you wrote), what happens on the subscription screen (which offer was shown, which variant of a test you see, whether a purchase or restore went through), whether a meal estimate was right, that a habit was created or deleted and how often it repeats, whether reminders are allowed, whether you shared your invite link or opened one, and whether you came in through a link and did your first session. With these come the device model, the system and app version, the screen size, the language and the time zone.
         </p>
         <p>
-          Once you are signed in, these events carry your account ID. When you sign out, the link is cut and a new anonymous ID starts. No cycle data, no weight, no meal, no photo and nothing you wrote is part of them.
+          Once you are signed in, these events carry your account ID. When you sign out, the link is cut and a new anonymous ID starts. No health data, no weight, no meal, no photo and nothing you wrote is part of them.
         </p>
       </LegalSection>
 
@@ -277,7 +260,7 @@ export default function KelvaPrivacyPage() {
           Kelva does not read your device&apos;s advertising identifier and does not send Meta your name or your email address.
         </p>
         <p>
-          <strong>Never part of it</strong>: your cycle or anything else from Apple Health, your weight, your goal, your answers in the first run, your photos, what you eat or how you train.
+          <strong>Never part of it</strong>: health data, your weight, your goal, your answers in the first run, your photos, what you eat or how you train.
         </p>
       </LegalSection>
 
@@ -343,8 +326,8 @@ export default function KelvaPrivacyPage() {
           versions before 1.4.8 are swept within the hour. Crash reports are
           kept only as long as they are useful for fixing the crash they
           describe. Deleting your account does not reach the usage statistics
-          and crash reports in PostHog; if you want those gone too, an email is enough. Reports that already went to Meta are kept by Meta under its own rules. Your cycle,
-          your grid, your photos, your plan and everything else that lives on
+          and crash reports in PostHog; if you want those gone too, an email is enough. Reports that already went to Meta are kept by Meta under its own rules. Your
+          grid, your photos, your plan and everything else that lives on
           your device are not ours to keep: they go with the app when you delete
           it.
         </p>
@@ -381,7 +364,7 @@ export default function KelvaPrivacyPage() {
       <LegalSection n="21" title="Changes to this policy">
         <p>
           If what we process changes, this page changes with it and the date at
-          the top moves. If a value about your cycle, or any other health
+          the top moves. If a health
           value beyond what this page names, were ever to leave your device,
           the app would ask for your consent before it happens, not after.
         </p>
