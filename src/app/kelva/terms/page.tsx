@@ -3,6 +3,8 @@
 // Moved here from kelva.space/terms on 2026-12-25, together with the privacy
 // policy. Text: the 1.7.0 version (`app/settings/terms.tsx` on `feat/her75-klon`),
 // worded so that it is also right for 1.6.0, which is in the store until then.
+// 2026-12-30: 1.7.1 has no Apple Health and no cycle view; both stand here for
+// versions up to 1.7.0 only.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -21,7 +23,7 @@ export default function KelvaTermsPage() {
     <LegalPage
       app="Kelva"
       kind="Terms of Use"
-      asOf="25 December 2026"
+      asOf="30 December 2026"
       contact="kelvasupport@gmail.com"
       intro={
         <>
@@ -54,7 +56,7 @@ export default function KelvaTermsPage() {
           Up to version 1.6.0, Kelva is a challenge of 64 days on a grid, with your habits and with tools for training, the kitchen and your cycle.
         </p>
         <p>
-          Where the app shows your cycle, it is context, not a dial: it never enters a training recommendation.
+          Where a version up to 1.7.0 shows your cycle, it is context, not a dial: it never enters a training recommendation.
         </p>
       </LegalSection>
 
@@ -172,10 +174,10 @@ export default function KelvaTermsPage() {
 
       <LegalSection n="10" title="Your health data">
         <p>
-          Kelva reads your cycle only if you grant the permission, and only for
-          reading. Nothing is written back to Apple Health, and this data stays
-          on your device. You can withdraw the permission in iOS Settings at any
-          time.
+          From version 1.7.1, Kelva does not connect to Apple Health. Versions
+          up to 1.7.0 read your cycle there only if you granted the permission,
+          and wrote nothing back. This data stays on your device, and you can
+          withdraw the permission in iOS Settings at any time.
         </p>
       </LegalSection>
 
@@ -183,7 +185,7 @@ export default function KelvaTermsPage() {
         <p>
           We aim to keep Kelva working, but we do not guarantee it is
           uninterrupted or error-free. Parts of it depend on services we do not
-          run, such as Apple Health, the App Store and push delivery, and can be
+          run, such as the App Store and push delivery, and can be
           unavailable for reasons outside our control. Your challenge and your
           health data live on your device and remain readable there when our servers do
           not answer.
