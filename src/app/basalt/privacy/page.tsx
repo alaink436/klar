@@ -65,7 +65,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const AS_OF = "25 December 2026";
+const AS_OF = "31 December 2026";
 const CONTACT = "support@getklar.org";
 
 export default function BasaltPrivacyPage() {
@@ -115,6 +115,9 @@ export default function BasaltPrivacyPage() {
           </p>
           <p>
             <b>Sharing and pacts, from earlier versions.</b>{" "}Earlier versions let one person follow a routine, or two people keep one together as a pact. The app no longer offers either. If you still have one, the other person sees that routine&apos;s name, the days you ticked off and your display name, in a pact also whether the lock is on, and nothing else: not your other routines, not your email.
+          </p>
+          <p>
+            <b>The ranking.</b>{" "}In versions released after 2.7.1, the towers show how many days people have ticked off, as a list of places. We count the days across all your routines for it, and everybody who uses Basalt can see that number and its place in the list. Your name, your email address and your routines are never part of it.
           </p>
           <p>
             <b>Your invite link.</b>{" "}You can invite friends with a link that belongs to your account. When somebody new comes to Basalt through it, we store whose link it was, when they joined and when they ticked off their first day. You see only how many there are, never who. If invited friends earn you a free month, we store that and the code for it. The entry stays if the invited person deletes their account.
@@ -213,7 +216,7 @@ export default function BasaltPrivacyPage() {
           <p>
             No ads in the app, and no access to your device&apos;s advertising identifier. What we report to Meta to measure our own ads is described above. No location history: the only position we keep is a place you set yourself. No access to your
             contacts, your photo library or your microphone. No feed, no public
-            profiles, and nothing about you is visible to others unless you share a routine, join an event or post on the wish board. We do not sell or rent personal
+            profiles, and nothing with your name on it is visible to others unless you share a routine, join an event or post on the wish board; the ranking shows only a number of days, without a name. We do not sell or rent personal
             data to anyone.
           </p>
         </Section>
