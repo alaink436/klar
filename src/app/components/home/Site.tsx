@@ -45,6 +45,7 @@ export default function Site({ children, nav }: { children: React.ReactNode; nav
             <span>Klar Studios · Switzerland</span>
             <div className="flex flex-wrap gap-6">
               <Link href="/support" className="transition hover:text-[var(--ink)]">Support</Link>
+              <Link href="/privacy" className="transition hover:text-[var(--ink)]">Privacy</Link>
               <a href={`mailto:${SUPPORT_EMAIL}`} className="transition hover:text-[var(--ink)]">{SUPPORT_EMAIL}</a>
             </div>
           </div>
